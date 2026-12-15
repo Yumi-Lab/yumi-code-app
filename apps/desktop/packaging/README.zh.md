@@ -32,7 +32,7 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作�
 
 ## 选择打包方式
 
-安装锁定依赖后，从仓库根目录运行本地命令。本地构建使用平台命令，已注册的自托管 runner 使用对应平台的 Actions。test/production 部署与 signed/unsigned 模式分别选择。任何 Windows 签名构建或共享 runner 使用前，先阅读 [Windows 签名与 runner 运维](../windows-signing/README.zh.md#trust-and-isolation)。安装与打包分开进行；[发布](../publishing/README.zh.md)还需要单独的显式操作。
+安装锁定依赖后，从仓库根目录运行本地命令。本地构建使用平台命令，已注册的自托管 runner 使用对应平台的 Actions。test/production 部署与 signed/unsigned 模式分别选择。任何 Windows 签名构建或共享 runner 使用前，先阅读 [Windows 签名与 runner 运维](../windows-signing/README.zh.md#trust-and-isolation)。安装与打包分开进行；发布还需要单独的显式操作。
 
 在 Ubuntu x64 上，将 [Linux preset 样例](../config/linux-packaging/) 复制到配置目录的 `presets/test.env` 或 `presets/production.env` 并填写部署参数。运行 `DSH_PACKAGING_CONFIG_DIR="$HOME/.config/dsh-packaging" DSH_PACKAGING_PRESET=test DSH_DESKTOP_UPDATE_CHANNEL=nightly pnpm run package:desktop:linux:x64` 构建官方品牌 AppImage。未指定 preset 时，按同一样例配置 `apps/desktop/.env.linux`。x64 feed 文件名为 `<channel>-linux.yml`。Linux 留存与发布仅支持 test 环境的 nightly 渠道。Linux 无需签名或公证，运行时冒烟检查通过后会在目标的 `artifacts/` 目录中将 `linux-x64-release.json` 写在 AppImage 旁。追加 `--dir` 可生成解包应用，使用 `package:desktop:linux:x64:local`（等同于 `--unsigned`）可在 `unsigned-artifacts/` 中构建本地实验包。使用普通桌面用户启动 AppImage。如果 `unshare -Ur true` 探测用户命名空间失败，AppRun 会自动关闭 Chromium 进程沙箱。Linux Host 和安装后的 CLI 以 Electron Node 模式加载 `app.asar/dsh`。Linux x64 准备阶段校验 [sharp-electron 0.35.4-electron.1](https://github.com/janhapke/sharp-electron) 的 npm 归档包名、版本和 SHA-512，原生 addon 与 libvips 物理解包。该构建隔离了与 Linux Electron 加载的系统库冲突的 GLib 符号（[上游问题](https://github.com/electron/electron/issues/46323)）。待官方 sharp 构建在 Linux 成品 Electron 中通过 PNG 逐像素往返、图片附件及 Office 冒烟后，可移除 Linux 专用替换。
 
@@ -69,7 +69,7 @@ pnpm --dir apps/desktop run package:win:x64 --build-version 0.1.6-alpha.1.202609
 
 production 发布使用产品版本本身，不传 `--build-version`。其上传成功后会把打包所用 commit 打成 `desktop-v<版本>` 标签；来自有改动工作区的构建不打标签，打标签失败也只打印手工命令，不会让已完成的上传变成失败。test 与本地构建有意不留标签，而所有产物的清单都记录 `dshBuildCommit` 与 `dshBuildDirty`，直接分发的构建同样可溯源。
 
-安装包独立于版本和发布环境内置 `DSH_DESKTOP_UPDATE_CHANNEL`（默认 `stable`，也可选择 `develop` 或 `nightly`）作为包内渠道标记；运行时由[桌面设置](../README.zh.md#local-desktop-settings)选择渠道。未保存渠道时，develop 包默认使用 `develop`，其他包默认使用 `stable`，仅 `nightly` 要求解锁资格，发布工作流也独立于该包内标记选择发布目标渠道。操作人员独立于版本后缀选择目标渠道；三个渠道均接受正式版本和预发布版本。稳定产品可生成 `-test.<date>.<sequence>` 构建，但该版本低于稳定基准，不能升级已安装的更高版本。保持自动降级关闭；稳定修复版需要提升产品版本。CI 版本选择与发布见 [CI 发布](../publishing/ci/README.zh.md#package-and-publish)。
+安装包独立于版本和发布环境内置 `DSH_DESKTOP_UPDATE_CHANNEL`（默认 `stable`，也可选择 `develop` 或 `nightly`）作为包内渠道标记；运行时由[桌面设置](../README.zh.md#local-desktop-settings)选择渠道。未保存渠道时，develop 包默认使用 `develop`，其他包默认使用 `stable`，仅 `nightly` 要求解锁资格，发布工作流也独立于该包内标记选择发布目标渠道。操作人员独立于版本后缀选择目标渠道；三个渠道均接受正式版本和预发布版本。稳定产品可生成 `-test.<date>.<sequence>` 构建，但该版本低于稳定基准，不能升级已安装的更高版本。保持自动降级关闭；稳定修复版需要提升产品版本。CI 版本选择与发布见 CI 发布。
 
 <a id="configuration-and-local-builds"></a>
 
@@ -131,9 +131,9 @@ runner 的受监督启动和恢复见 [Windows runner 机器准备](../windows-s
 
 在 Actions 选择工作流、源码分支、preset、签名模式和版本，再点击 Run workflow。输入变更合并前，用 `gh workflow run windows-package.yml --ref <branch> -f source_ref=<branch> -f preset=test -f signing=unsigned -f version_mode=build-number` 测试已推送分支；合并后验证网页表单。它不监听 push 或 PR。日志和成功生成的 EXE 保留 14 天。依赖打包流程前检查日志和安装包；安装是独立操作。检出前，Node 删除 runner 专用源码目录，不跟随依赖 junction；工作流校验目标位置并拒绝链接祖先目录。不得指向日常开发目录。在 Actions 中将测试 release ID 留空并手动触发 [Linux runner 检查](../../../.github/workflows/linux-package.yml)，可查看带有 `dsh-linux-package` 标签的 runner 的主机名、架构和内存。Windows 打包与该检查共用 job 级并发组 `ci4web-package`，通过 `queue: max` 保留待执行任务。仅在成功完成干净检出后上传诊断。机器配置位于 checkout 之外，不作为产物上传。
 
-所有 Windows 打包模式（含 test 和 unsigned）都要求仓库变量 `DESKTOP_PUBLISH_RUNNERS`；触发前配置[原机器路由](../publishing/ci/README.zh.md#machine-setup)。
+所有 Windows 打包模式（含 test 和 unsigned）都要求仓库变量 `DESKTOP_PUBLISH_RUNNERS`；触发前配置原机器路由。
 
-在 Actions 打开完成的运行，下载独立 `upload-artifact` job 生成的 Artifacts。安装包名称使用原构建的 `package_run_attempt`，诊断名称使用当前 `run_attempt`。打包成功但归档失败时，修复[归档前置条件](../publishing/ci/README.zh.md#recovery-and-records)后仅重跑 `upload-artifact`，复用保留的安装包。`windows-x64-signed-<version>-<run_id>-<package_run_attempt>.zip` 与 `windows-x64-unsigned-<version>-<run_id>-<package_run_attempt>.zip` 包含对应 EXE；`windows-package-logs-<run_id>-<run_attempt>` 包含打包诊断。安装包 ZIP 用 DOS 字段的本地时间和 Unix 字段的绝对时间记录各留存副本的修改时间，不保证是原始构建时间。上传步骤名为 `Retain installers for the selected mode` 和 `Retain packaging diagnostics`；步骤耗时与带时间戳的日志显示上传用时。这些产物不等于发布 Release 或下载站内容。
+在 Actions 打开完成的运行，下载独立 `upload-artifact` job 生成的 Artifacts。安装包名称使用原构建的 `package_run_attempt`，诊断名称使用当前 `run_attempt`。打包成功但归档失败时，修复归档前置条件后仅重跑 `upload-artifact`，复用保留的安装包。`windows-x64-signed-<version>-<run_id>-<package_run_attempt>.zip` 与 `windows-x64-unsigned-<version>-<run_id>-<package_run_attempt>.zip` 包含对应 EXE；`windows-package-logs-<run_id>-<run_attempt>` 包含打包诊断。安装包 ZIP 用 DOS 字段的本地时间和 Unix 字段的绝对时间记录各留存副本的修改时间，不保证是原始构建时间。上传步骤名为 `Retain installers for the selected mode` 和 `Retain packaging diagnostics`；步骤耗时与带时间戳的日志显示上传用时。这些产物不等于发布 Release 或下载站内容。
 
 测量缓存时，`cache_namespace` 为两个依赖 store 和上游下载选择保留的子目录；留空使用正常共享缓存。新名称用于冷缓存采样，再次使用同名用于热缓存采样。名称由 1–64 个小写字母、数字或连字符组成，以字母或数字开头，且不能为 Windows 设备名。这不会重置独立的签名缓存或操作系统文件缓存；应将其状态、Job 开始至完成的总耗时与阶段耗时和产物体积一并报告。workflow 在依赖安装前记录 Node 版本、可用 CPU 并行数、逻辑 CPU 数及总内存和空闲内存。
 
@@ -157,7 +157,7 @@ Hyper-V 宿主使用离线、独立的 Ubuntu Server 24.04 LTS amd64 第二代�
 如果宿主网络出口仅监听回环地址，将 [Start-RunnerEgress.ps1](linux-runner/Start-RunnerEgress.ps1) 设为 Windows 启动计划任务的操作。选用可读取 SSH 私钥和已固定主机密钥 known_hosts 文件的维护账号，设置为无论账号是否登录均运行，执行时限为零，失败时重启。通过现场私有清单传入 GuestAddress、IdentityFile、KnownHostsFile、GuestPort 和 HostPort。以计划任务身份生成专用私钥，将对应公钥加入客户机授权列表。仅允许管理员修改任务脚本和 known_hosts。客户机连接自身回环地址上的 GuestPort，客户机重启后隧道自动重连。宿主的网络出口服务也须无人值守启动。
 
 5. 向仓库管理员获取新签发的注册 token。在 runner 用户 shell 设置 RUNNER_VERSION、RUNNER_SHA256、RUNNER_REPOSITORY、RUNNER_NAME 和 RUNNER_LABELS。为正式 runner 注册时，在 RUNNER_LABELS 中加入自定义标签 `dsh-linux-package`。运行 [install-runner.sh](linux-runner/install-runner.sh)，在隐藏输入的提示处输入 token。演练使用隔离仓库或仅选择演练专用标签的测试 workflow；同仓库演练只给 runner 分配演练标签，打包和归档两项任务均须路由到该机。替换原机时先等待旧 runner 空闲、停止服务并退役注册，再注册替代机。验收完成前保留旧磁盘。
-6. 重启客户机，核对 `systemctl --user is-active dsh-actions-runner` 和 GitHub 上注册的名称、标签及在线状态，再从 master 派发 [linux-package.yml](../../../.github/workflows/linux-package.yml)，确认接单。等 master 的 runner 路由校验接受 `linux-x64`，且使用旧提交的每日批次完成 COS 发布后，在 `DESKTOP_PUBLISH_RUNNERS` 中以注册名称为键追加路由，标签为 `dsh-linux-package`，目标为 `linux-x64`，保留其他条目（[机器配置](../publishing/ci/README.zh.md#machine-setup)）。从已批准且支持构建 test/nightly AppImage 的 ref 派发同一 workflow，验证原机留存及归档。分别记录从输入材料就绪到 runner 上线、到首次可用包的耗时。在共享 Windows 宿主上演练时，另约宿主重启窗口验收 Windows 重启后的无人值守启动。
+6. 重启客户机，核对 `systemctl --user is-active dsh-actions-runner` 和 GitHub 上注册的名称、标签及在线状态，再从 master 派发 [linux-package.yml](../../../.github/workflows/linux-package.yml)，确认接单。等 master 的 runner 路由校验接受 `linux-x64`，且使用旧提交的每日批次完成 COS 发布后，在 `DESKTOP_PUBLISH_RUNNERS` 中以注册名称为键追加路由，标签为 `dsh-linux-package`，目标为 `linux-x64`，保留其他条目（机器配置）。从已批准且支持构建 test/nightly AppImage 的 ref 派发同一 workflow，验证原机留存及归档。分别记录从输入材料就绪到 runner 上线、到首次可用包的耗时。在共享 Windows 宿主上演练时，另约宿主重启窗口验收 Windows 重启后的无人值守启动。
 
 <a id="macos-actions"></a>
 
@@ -165,7 +165,7 @@ Hyper-V 宿主使用离线、独立的 Ubuntu Server 24.04 LTS amd64 第二代�
 
 [Apple Silicon 工作流](../../../.github/workflows/macos-package.yml)与 [Intel 工作流](../../../.github/workflows/macos-intel-package.yml)在带有 `dsh-mac-package-trial` 标签的 Apple Silicon runner 上分别生成 arm64 和 x64 安装包，两者共用一个并发组。Intel 工作流在安装依赖前检查 Rosetta 能否执行；所选源码必须包含按目标架构校验的 macOS CI 适配脚本。两者均选择 `test` 或 `production`，并复用现有签名、公证和打包运行时检查。所选源码的 dsh 随附 Computer Use 组合包时，两者都在配置检查之后用 `scripts/cua-helper/package.ts` 和 `stage.ts` 构建、公证并放入两种架构的 helper，与 npm 发布的步骤相同；`skip_notarization` 不会跳过 helper 的公证。源码早于 helper 打包支持时只输出警告，该安装包中的 Computer Use 无法准备 helper。DMG、更新 ZIP、元数据 ZIP 和诊断日志可独立下载，保留 14 天，不发布 release。三个安装包相关产物共用前缀 `macos-<arch>-<mode>-<version>-<run_id>-<package_run_attempt>`（`arch` 为 `arm64` 或 `x64`），分别追加 `.dmg`、`-update.zip` 或 `-metadata.zip`。安装时只需下载 DMG。DMG 和更新 ZIP 的字节与原件一致，下载名包含原构建身份，不再套额外 ZIP，不保留下载副本的本地修改时间。元数据 ZIP 包含未修改的 manifest，以及当前模式生成的 blockmap、更新 YAML 和发布记录；manifest 中的名称指向原始留存文件。COS 发布和 rollout 继续使用打包机器上的这些原始文件。操作人员须验收完整 Actions 运行及目标架构上的安装，才能确认可交付。`compression_level` 下拉选项默认为 `3`，也可选择 `7`；本次运行以该选项覆盖机器预设，只影响 ZIP 和自动升级下载，不影响 DMG。
 
-两个 macOS 工作流都要求仓库变量 `DESKTOP_PUBLISH_RUNNERS`，包括 test 和未公证模式。独立 `upload-artifact` job 的安装包名称保留原构建 attempt。准备成功后优先上传 DMG；除非 job 被取消，单个上传失败不会跳过其他上传。打包成功但归档失败时，仅重跑该 job，以相同名称覆盖产物。参见[原机器路由与恢复](../publishing/ci/README.zh.md#recovery-and-records)。
+两个 macOS 工作流都要求仓库变量 `DESKTOP_PUBLISH_RUNNERS`，包括 test 和未公证模式。独立 `upload-artifact` job 的安装包名称保留原构建 attempt。准备成功后优先上传 DMG；除非 job 被取消，单个上传失败不会跳过其他上传。打包成功但归档失败时，仅重跑该 job，以相同名称覆盖产物。参见原机器路由与恢复。
 
 三个平台的表单均依次展示源码、环境、升级通道、版本模式、手动版本号、测试 release ID 和压缩等级，默认值一致。macOS 公证选项和 Windows 签名、缓存测量选项位于公共字段之后。
 

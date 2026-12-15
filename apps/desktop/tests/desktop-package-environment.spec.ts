@@ -32,6 +32,7 @@ describe('Desktop local packaging configuration', () => {
     await withDirectory(async (directory) => {
       await mkdir(join(directory, 'presets'))
       const settings = preset === 'test' ? RELEASE : { DSH_DESKTOP_APP_ID: RELEASE.DSH_DESKTOP_APP_ID,
+        DOWNLOAD_PROD_ORIGIN: 'https://downloads.example.com',
         DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com' }
       await writeFile(join(directory, 'presets', `${preset}.env`),
         Object.entries({ ...settings, DSH_DESKTOP_AUTO_UPDATE_ENV: preset }).map(([key, value]) => `${key}=${value}`).join('\n'))

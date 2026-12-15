@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
   desktopBuildRecordFilename,
-  desktopWebsiteInstallerUrl,
   desktopUpdateMetadataFilename,
   resolveDesktopAutoUpdateConfig,
   resolveDesktopAutoUpdateEnvironment,
   resolveDesktopAutoUpdateTarget,
-  resolveDesktopUploadConfig,
-} from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+} from '../scripts/desktop-auto-update-environment.mjs'
 
 const RELEASE_ID = '0123456789abcdef0123456789abcdef'
+const PRODUCTION = { DSH_DESKTOP_AUTO_UPDATE_ENV: 'production', DOWNLOAD_PROD_ORIGIN: 'https://downloads.example.com' }
 
 describe('desktop auto-update environment', () => {
   it.each([undefined, 'test'])('requires a release ID for deployment %s', (deployment) => {
-    const environment = { DSH_DESKTOP_AUTO_UPDATE_ENV: deployment, DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com',
-      DOWNLOAD_TEST_COS_BUCKET: 'test-bucket' }
+    const environment = { DSH_DESKTOP_AUTO_UPDATE_ENV: deployment, DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com' }
     expect(() => resolveDesktopAutoUpdateConfig(environment, 'win32', 'x64')).toThrow(/DOWNLOAD_TEST_RELEASE_ID/u)
-    expect(() => resolveDesktopUploadConfig(environment, 'win32', 'x64')).toThrow(/DOWNLOAD_TEST_RELEASE_ID/u)
   })
 
   it.each(['', ' ', 'release-1', 'a'.repeat(31), 'a'.repeat(33), 'A'.repeat(32), 'g'.repeat(32),
@@ -36,7 +33,7 @@ describe('desktop auto-update environment', () => {
     })
   })
 
-  it('defaults packages and uploads to the test deployment and stable channel', () => {
+  it('defaults packages to the test deployment and stable channel', () => {
     expect(resolveDesktopAutoUpdateEnvironment({})).toBe('test')
     expect(resolveDesktopAutoUpdateConfig({
       DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com/',
@@ -49,52 +46,27 @@ describe('desktop auto-update environment', () => {
       keyPrefix: `dsh-desk/${RELEASE_ID}/feeds/mac-arm64`,
       binaryKeyPrefix: `dsh-desk/${RELEASE_ID}/bin/mac-arm64/stable`,
     })
-    expect(resolveDesktopUploadConfig({
-      DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com/',
-      DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID,
-      DOWNLOAD_TEST_COS_BUCKET: 'test-download-bucket',
-    }, 'darwin', 'arm64')).toMatchObject({
-      bucket: 'test-download-bucket',
-      secretIdEnvName: 'DOWNLOAD_TEST_COS_SECRET_ID',
-      secretKeyEnvName: 'DOWNLOAD_TEST_COS_SECRET_KEY',
-    })
   })
 
   it.each([undefined, RELEASE_ID, 'unused-test-value'])('keeps production paths independent of test release ID %s', (id) => {
-    expect(resolveDesktopAutoUpdateConfig({
-      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-      DOWNLOAD_TEST_RELEASE_ID: id,
-    }, 'win32', 'x64')).toMatchObject({
+    expect(resolveDesktopAutoUpdateConfig({ ...PRODUCTION, DOWNLOAD_TEST_RELEASE_ID: id }, 'win32', 'x64')).toMatchObject({
       environment: 'production',
       channel: 'stable',
       target: 'win-x64',
-      publicUrl: 'https://download.deepseek.com/dsh-desk/feeds/win-x64/',
+      publicUrl: 'https://downloads.example.com/dsh-desk/feeds/win-x64/',
       binaryKeyPrefix: 'dsh-desk/bin/win-x64/stable',
-    })
-    expect(resolveDesktopUploadConfig({
-      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-      DOWNLOAD_PROD_COS_BUCKET: 'production-download-bucket',
-    }, 'win32', 'x64')).toMatchObject({
-      bucket: 'production-download-bucket',
-      secretIdEnvName: 'DOWNLOAD_PROD_COS_SECRET_ID',
-      secretKeyEnvName: 'DOWNLOAD_PROD_COS_SECRET_KEY',
     })
   })
 
-  it('requires the selected deployment origin for packages and bucket only for uploads', () => {
+  it('requires the selected deployment origin, with none built in', () => {
     expect(() => resolveDesktopAutoUpdateConfig({}, 'darwin', 'arm64'))
       .toThrow(/DOWNLOAD_TEST_ORIGIN/u)
     expect(resolveDesktopAutoUpdateConfig({
       DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com',
       DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID,
     }, 'darwin', 'arm64').publicUrl).toContain('/mac-arm64/')
-    expect(() => resolveDesktopUploadConfig({
-      DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com',
-      DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID,
-    }, 'darwin', 'arm64')).toThrow(/DOWNLOAD_TEST_COS_BUCKET/u)
-    expect(() => resolveDesktopUploadConfig({
-      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-    }, 'win32', 'x64')).toThrow(/DOWNLOAD_PROD_COS_BUCKET/u)
+    expect(() => resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production' }, 'win32', 'x64'))
+      .toThrow(/DOWNLOAD_PROD_ORIGIN/u)
   })
 
   it('rejects a test download URL that is not an HTTPS origin', () => {
@@ -111,7 +83,6 @@ describe('desktop auto-update environment', () => {
       DSH_DESKTOP_AUTO_UPDATE_ENV: 'staging',
     })).toThrow(/test.*production/u)
     expect(resolveDesktopAutoUpdateTarget('linux', 'x64')).toBe('linux-x64')
-    expect(() => resolveDesktopUploadConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production' }, 'linux', 'x64')).toThrow(/unsupported target/u)
     expect(desktopBuildRecordFilename('linux-x64')).toBe('linux-x64-release.json')
   })
 
@@ -121,10 +92,7 @@ describe('desktop auto-update environment', () => {
     expect(desktopUpdateMetadataFilename('1.2.3-beta.2', 'win32')).toBe('stable.yml')
     expect(desktopUpdateMetadataFilename('1.2.3', 'darwin', 'nightly')).toBe('nightly-mac.yml')
     expect(desktopUpdateMetadataFilename('1.2.3-beta.2', 'win32', 'nightly')).toBe('nightly.yml')
-    expect(resolveDesktopAutoUpdateConfig({
-      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-      DSH_DESKTOP_UPDATE_CHANNEL: 'nightly',
-    }, 'win32', 'x64')).toMatchObject({
+    expect(resolveDesktopAutoUpdateConfig({ ...PRODUCTION, DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' }, 'win32', 'x64')).toMatchObject({
       channel: 'nightly',
       binaryKeyPrefix: 'dsh-desk/bin/win-x64',
     })
@@ -135,17 +103,9 @@ describe('desktop auto-update environment', () => {
   })
 })
 
-it.each([
-  ['mac-arm64', 'dsh-latest-macos-arm64.dmg'],
-  ['mac-x64', 'dsh-latest-macos-x64.dmg'],
-  ['win-x64', 'dsh-latest-windows-x64.exe'],
-] as const)('uses the production origin for website target %s', (target, filename) => {
-  expect(desktopWebsiteInstallerUrl(target)).toBe(`https://download.deepseek.com/desktop/${filename}`)
-})
-
 it.each([['darwin', 'arm64', 'mac-arm64', 'stable-mac.yml'], ['darwin', 'x64', 'mac-x64', 'stable-mac.yml'], ['win32', 'x64', 'win-x64', 'stable.yml']] as const)
 ('routes stable metadata and binaries separately for %s %s', (platform, arch, target, filename) => {
-  const config = resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production', DSH_DESKTOP_UPDATE_CHANNEL: 'stable' }, platform, arch)
+  const config = resolveDesktopAutoUpdateConfig({ ...PRODUCTION, DSH_DESKTOP_UPDATE_CHANNEL: 'stable' }, platform, arch)
   expect(config.channel).toBe('stable')
   expect(config.keyPrefix).toBe(`dsh-desk/feeds/${target}`)
   expect(config.binaryKeyPrefix).toBe(`dsh-desk/bin/${target}/stable`)
@@ -153,11 +113,9 @@ it.each([['darwin', 'arm64', 'mac-arm64', 'stable-mac.yml'], ['darwin', 'x64', '
   expect(() => resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_UPDATE_CHANNEL: 'latest' }, platform, arch)).toThrow(/channel/u)
 })
 
-
 it.each(['stable', 'develop', 'nightly'] as const)('isolates %s binaries while preserving feed paths', (channel) => {
   for (const [platform, arch, target] of [['darwin', 'arm64', 'mac-arm64'], ['win32', 'x64', 'win-x64']] as const) {
-    const config = resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
-      DSH_DESKTOP_UPDATE_CHANNEL: channel }, platform, arch)
+    const config = resolveDesktopAutoUpdateConfig({ ...PRODUCTION, DSH_DESKTOP_UPDATE_CHANNEL: channel }, platform, arch)
     expect(config.keyPrefix).toBe(`dsh-desk/feeds/${target}`)
     expect(config.binaryKeyPrefix).toBe(`dsh-desk/bin/${target}${channel === 'nightly' ? '' : `/${channel}`}`)
     expect(desktopUpdateMetadataFilename('1.2.3-rc.5', platform, channel))

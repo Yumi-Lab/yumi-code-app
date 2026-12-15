@@ -32,21 +32,6 @@
   "apps/cli/tests/profiles/web/tests/web-failure-matrix.expected.e2e.ts": {
     "b3c0424bc873307072ccf232cd7abbb0a1ece1788c21ef2118f3c2d2fa779a67": 1
   },
-  "apps/desktop-publisher/src/desktop-auto-update-environment.mjs": {
-    "2775d18dc22c7bf3a70bde76a26da0dfb1a4808b3db9cbcc71757183d24b5493": 1
-  },
-  "apps/desktop-publisher/src/desktop-publication-failure.ts": {
-    "6123546ae02ba0daee2c35d660b74225dc54b94993065425dbfcee2fd77c3628": 1
-  },
-  "apps/desktop-publisher/src/desktop-publish-qualification.mjs": {
-    "2775d18dc22c7bf3a70bde76a26da0dfb1a4808b3db9cbcc71757183d24b5493": 1
-  },
-  "apps/desktop-publisher/src/preflight-desktop-publish.mjs": {
-    "f7fe70b9c683c2a3b27dc0efde2d893ec206f0f802f1a909a1548a1ce062c021": 1
-  },
-  "apps/desktop-publisher/tests/desktop-package-selection.spec.ts": {
-    "2f654afea76f2965d885ea4f1e0993ff287015118b7072f94e33dc8695b07123": 1
-  },
   "apps/desktop/renderer/mandatory-update.js": {
     "78ffd6cdd74f0186ffaf4891a48a210604e30d052b68bff774fe5ca688f5dd9a": 1,
     "8c98d5b4513ccbfc7259ae0598038250114825df4787287759998d90f8a67cf3": 1,
@@ -57,6 +42,9 @@
   "apps/desktop/renderer/update-dialog.js": {
     "0708fe10231f46d7984b89b9a3dbfb4373053ad761857b78fa4d91efd2589565": 1
   },
+  "apps/desktop/scripts/desktop-auto-update-environment.mjs": {
+    "2775d18dc22c7bf3a70bde76a26da0dfb1a4808b3db9cbcc71757183d24b5493": 1
+  },
   "apps/desktop/scripts/desktop-build-paths.mjs": {
     "c23d06c91491a69ce04d2a64afd3c7bbd4f7f08cb85a5517ab987961ad2036d4": 1
   },
@@ -65,29 +53,12 @@
     "13c425741f019ff85f6d6ebe31e034c94f6d0b269a6edc9ee9e7b048e6f6d25e": 1,
     "2775d18dc22c7bf3a70bde76a26da0dfb1a4808b3db9cbcc71757183d24b5493": 1
   },
-  "apps/desktop/scripts/desktop-publication-summary.ts": {
-    "87b5fe8682ddfc53019b4103b910fcb16bd84758bd1d7590306952d0d8359be2": 1,
-    "909bc07426bf68b051cace39981a635e0dcb56257c787fd43bafb8238fb0d86e": 1
-  },
-  "apps/desktop/scripts/desktop-upload-run.ts": {
-    "07a70ea9273edfec8f662e28d0f04464bd5cf0bccc8d81f2bbfce55f8559db65": 1
-  },
   "apps/desktop/scripts/installer-locales.mjs": {
     "2d16fce661c648232312171dd485002dc63dbf94b61a1bc98780c33943110b88": 1
   },
   "apps/desktop/scripts/package-target.ts": {
     "2775d18dc22c7bf3a70bde76a26da0dfb1a4808b3db9cbcc71757183d24b5493": 1,
     "4b89a18ab27799d7bbca0b0a33c2c9a8725ce129e9b6228910637042e1da0418": 1
-  },
-  "apps/desktop/scripts/retain-desktop-ci.ts": {
-    "372f2f7e2a2eac9a41b6eed360011c083ff54d6e973efa1c77bf6fd609b767e3": 2
-  },
-  "apps/desktop/scripts/rollback-desktop-channel.ts": {
-    "71586d08fe7ba6e54c323b368a9693d45d7644ee048ee9a1ddb2cb84fb3a7a63": 1
-  },
-  "apps/desktop/scripts/upload-target.ts": {
-    "045dbc4cc8e4460b6515c34aac6095ecdda1d3a7ee14929c5ef5979b413f4410": 1,
-    "a8c134727b180f98abfdc9fb7d6066eba7abe0b8a03f00f4aaa22ff35d10d75e": 1
   },
   "apps/desktop/scripts/verify-runtime-archive.ts": {
     "c4971aa10b6e46198b07a78e8bf30418a12361173f3ceca1722dc2028cd10816": 1
@@ -146,9 +117,6 @@
   "apps/desktop/tests/command-manager-flow.spec.ts": {
     "34263582b48ee29b72b0fe29d11aeebd0a2e86e0dbd4ff3539d8353369e96107": 1
   },
-  "apps/desktop/tests/desktop-publish-tag.spec.ts": {
-    "6b8126bab751df74400abc720bda168d03c5f0b25b92977d2fa5513cceaaf43b": 1
-  },
   "apps/desktop/tests/fixtures/artifact-update-server.mjs": {
     "6f8e5b70fc005bf3996c8ce7f6047d4a53fed8dd60ed6f2557d2e91645c25370": 1
   },
@@ -191,15 +159,6 @@
   "apps/desktop/tests/primary-runtime-signing.spec.ts": {
     "ec5be5ed41d78fd65ba7346d188ab86953f4b6dfa8279ca1d8abfcdda5dd8efa": 1
   },
-  "apps/desktop/tests/retain-desktop-ci.spec.ts": {
-    "372f2f7e2a2eac9a41b6eed360011c083ff54d6e973efa1c77bf6fd609b767e3": 1,
-    "a1f60c513254a38c64af5b7fdcf874b050d63a9db48b8dc3ffea1fb008b48e71": 1
-  },
-  "apps/desktop/tests/upload-with-credentials.spec.ts": {
-    "372f2f7e2a2eac9a41b6eed360011c083ff54d6e973efa1c77bf6fd609b767e3": 2,
-    "4f0c85c20e8b22ef11822bc0094f99afed4f24811797fd0535626c9e1076e31c": 1,
-    "c83bd9ffa20de567eec57b9dad02a08c1a6001a8654179cd28a7e862fe651f13": 1
-  },
   "apps/desktop/tests/windows-signing-concurrency.perf.ts": {
     "7829bd690e73a8c9ec9e1e4eaf0cac09f6b3c5d4f011991beb9588e02eb14ea9": 1
   },
@@ -225,11 +184,6 @@
   },
   "apps/web/tests/approval-composer.e2e.ts": {
     "10ca38ae8d994016c4f73e733ee539c97df0918f5e75323d50038f69a6ae3c80": 1
-  },
-  "apps/web/tests/bonus-notice.e2e.ts": {
-    "92cb12ab458eadb935a1893a8e59525454ccb31fcc3f8cf0be7275eb410a637b": 1,
-    "b8035ed2a7bd9ff9bb696def71fa438b9fb26b054d1bf8684a3816686135140f": 1,
-    "d1857dd9c2d22dd5bd21b6c79297ab0c963ebb20f4226f72e9f0bcd832486ca4": 1
   },
   "apps/web/tests/chat-flow-layout.e2e.ts": {
     "751b0dbed2c82b03782466c29fea8cf4cc63f14727621a099f03ff6d37d34a5f": 1
