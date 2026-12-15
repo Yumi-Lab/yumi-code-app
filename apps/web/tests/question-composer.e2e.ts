@@ -26,9 +26,9 @@ import {
   newEnglishPage,
   pinBrowserClock,
   pinHostClock,
+  reloadWithClientState,
   saveFailureShot,
   WEB_FIXTURE_TIME,
-  saveClientState,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
@@ -1065,8 +1065,7 @@ describe('web e2e: resident question composer round trip', () => {
       // The dragged width is a persisted preference; dropping it and resizing republishes the default.
       const cleanup = await Promise.allSettled([
         outcome,
-        saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-          .then(() => page.reload({ waitUntil: 'load' }))
+        reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
           .then(() => page.setViewportSize(original)),
       ])
       if (bodyCompleted) {

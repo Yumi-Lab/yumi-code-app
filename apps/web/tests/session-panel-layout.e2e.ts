@@ -18,7 +18,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot, saveClientState, savedClientStateEntry, startWithClientStateEntries } from './support.ts'
+import { reloadWithClientState, savedClientStateEntry, saveFailureShot, startWithClientStateEntries } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
@@ -256,8 +256,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
 
   /** Forget a dragged transcript width, so the next resize publishes the default again; the page reads it at load. */
   async function forgetWidth(): Promise<void> {
-    await saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-    await page.reload({ waitUntil: 'load' })
+    await reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
     await page.locator('[data-conversation-scroll]').waitFor()
   }
 
@@ -353,9 +352,8 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     await openSession()
     const toggle = page.locator('[data-session-panel-toggle]')
     // A stored width holds the column at 880px in these frames, so the boundary is 880 + 32 + 348.
-    await saveClientState(page, { set: { 'dsh.conversation.contentWidth': '880' } })
     onTestFinished(forgetWidth)
-    await page.reload({ waitUntil: 'load' })
+    await reloadWithClientState(page, { set: { 'dsh.conversation.contentWidth': '880' } })
     await page.locator('[data-conversation-scroll]').waitFor()
 
     // The narrowest frame that makes room leaves the column its 32px side inset at the start edge.

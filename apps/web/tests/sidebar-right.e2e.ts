@@ -29,10 +29,11 @@ import {
   connectFreshWorkspace,
   fullscreenBox,
   newEnglishPage,
-  saveFailureShot,
-  ZH_BROWSER_LOCALE,
-  saveClientState,
+  reloadWithClientState,
   savedClientState,
+  saveFailureShot,
+  startFromDefaults,
+  ZH_BROWSER_LOCALE,
 } from './support.ts'
 
 /** The produced file the seeded turn writes, and what the preview should show. */
@@ -141,10 +142,9 @@ async function ensureExpanded(page: Page, column: Locator): Promise<void> {
 
 /** Clear only this fixture's saved layouts and the frame's saved column widths before an independent gesture case. */
 async function resetSidebar(page: Page): Promise<Locator> {
-  await saveClientState(page, {
+  await reloadWithClientState(page, {
     remove: Object.keys(savedClientState(page)).filter(key => key.startsWith('dsh.sidebar-right.v1.') || key === 'dsh.layout.widths'),
   })
-  await page.reload({ waitUntil: 'load' })
   const column = page.locator('[data-rightbar-col]')
   await expandOf(page).waitFor({ timeout: 15_000 })
   await ensureExpanded(page, column)
@@ -1692,6 +1692,8 @@ describe('web e2e: shipped right Sidebar', () => {
       const zhTripwire = watchConsole(zhPage)
       onTestFailed(() => saveFailureShot(zhPage, 'web-e2e-sidebar-right-zh'))
       try {
+        // A new browser profile used to start from defaults; the Host now keeps the layouts earlier cases saved.
+        await startFromDefaults(zhPage, scaffold.authenticatedUrl)
         await zhPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
         await zhPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
         // A fresh page opens the workspace on a blank session's hero, which has

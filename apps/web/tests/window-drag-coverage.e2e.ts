@@ -29,7 +29,7 @@ import {
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
   collectWindowSurface, connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot,
-  settingsTrigger, type CollectedWindowSurface,
+  settingsTrigger, startFromDefaults, type CollectedWindowSurface,
 } from './support.ts'
 
 /** A point the coverage table claims something about. */
@@ -213,6 +213,8 @@ describe('web e2e: macOS window drag coverage', () => {
       else mark()
     }, { value: platform, snapshot: initialShortcutConfig() })
     const tripwire = watchConsole(page)
+    // Each case expects the default layout; an earlier case's collapsed sidebar or widths stay on the Host.
+    await startFromDefaults(page, host.authenticatedUrl)
     await page.goto(host.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     return { page, tripwire }

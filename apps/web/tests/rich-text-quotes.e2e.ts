@@ -19,9 +19,9 @@ import {
   newEnglishPage,
   pinBrowserClock,
   pinHostClock,
-  saveFailureShot,
-  saveClientState,
+  reloadWithClientState,
   savedClientStateEntry,
+  saveFailureShot,
   startWithClientStateDefault,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -653,8 +653,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     }
     const viewport = page.viewportSize()!
     try {
-      await saveClientState(page, { set: { [CURRENT_DRAFT_KEY]: JSON.stringify({ draft, view: 'chat', viewRequest: null }) } })
-      await page.reload({ waitUntil: 'load' })
+      await reloadWithClientState(page, { set: { [CURRENT_DRAFT_KEY]: JSON.stringify({ draft, view: 'chat', viewRequest: null }) } })
       const draftQuotes = page.locator('[data-composer-quote] [data-quote-preview]')
       await expect.poll(() => draftQuotes.count()).toBe(2)
       await crossQuoteGap(page, draftQuotes.last(), texts[1]!, 'above')

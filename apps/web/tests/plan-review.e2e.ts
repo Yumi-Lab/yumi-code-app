@@ -22,7 +22,7 @@ import {
   compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot, saveClientState, savedClientState } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, reloadWithClientState, savedClientState, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/plan-review', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -385,8 +385,7 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
     // one, and that store commit lands in the commit where the review opens.
     await open(other)
     const warningStart = tripwire.warnings.length
-    await saveClientState(page, { remove: [`dsh.sidebar-right.v1.${planned}`] })
-    await page.reload({ waitUntil: 'load' })
+    await reloadWithClientState(page, { remove: [`dsh.sidebar-right.v1.${planned}`] })
     await showSessions()
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     await showPlugins()

@@ -8,7 +8,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { saveClientState, savedClientStateEntry } from './support.ts'
+import { reloadWithClientState, savedClientStateEntry } from './support.ts'
 
 const FIRST = 'open-app-menu-foreground'
 const OTHER = 'open-app-menu-background'
@@ -28,7 +28,9 @@ const devices = [
 async function openSeed(page: Page, url: string): Promise<void> {
   await page.goto(url)
   const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' })
-  await group.click()
+  // The Host keeps the group's expansion for every page, so an earlier page may have left it open.
+  await group.waitFor()
+  if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
   await page.locator(`[data-row-key="session:${FIRST}"]`).click()
   await page.getByText('DONE', { exact: true }).waitFor()
 }
@@ -213,8 +215,7 @@ describe('Open in Session menus', () => {
     const page = await context.newPage()
     await openSeed(page, scaffold.authenticatedUrl)
     // The Host keeps one choice for all pages; an earlier case's successful launch saved one.
-    await saveClientState(page, { remove: ['dsh.open-in-app.choice'] })
-    await page.reload()
+    await reloadWithClientState(page, { remove: ['dsh.open-in-app.choice'] })
     const background = page.locator(`[data-row-key="session:${OTHER}"]`)
     await background.click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Open in', exact: true }).click()

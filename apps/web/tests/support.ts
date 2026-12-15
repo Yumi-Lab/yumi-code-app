@@ -336,8 +336,44 @@ function scaffoldAt(address: string): { baseUrl: string; harnessHome: string } {
  * @returns the saved entries, empty before the first save.
  */
 export function savedClientState(page: Page): Record<string, string> {
-  const file = join(scaffoldAt(page.url()).harnessHome, 'state', 'client-state.json')
+  return savedClientStateAt(page.url())
+}
+
+/**
+ * The client state entries the Host behind an address saved; see {@link savedClientState}.
+ * @param address - a page or sign-in address of a running web scaffold.
+ * @returns the saved entries, empty before the first save.
+ */
+function savedClientStateAt(address: string): Record<string, string> {
+  const file = join(scaffoldAt(address).harnessHome, 'state', 'client-state.json')
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Record<string, string> : {}
+}
+
+/**
+ * Change a loaded page's client state on the Host and load the page again with
+ * it. The page leaves first, so a change it still had pending reaches the Host
+ * before this one instead of landing on top of it during a reload.
+ * @param page - a loaded page of a running web scaffold.
+ * @param change - entries to write and keys to remove.
+ * @param change.set - entries to write.
+ * @param change.remove - keys to remove.
+ */
+export async function reloadWithClientState(page: Page, change: { set?: Record<string, string>; remove?: string[] }): Promise<void> {
+  const address = page.url()
+  await page.goto('about:blank')
+  await saveClientState(page, change, address)
+  await page.goto(address, { waitUntil: 'load' })
+}
+
+/**
+ * Remove every entry the Host saved for earlier pages before this page loads,
+ * so it starts from the defaults as a fresh browser profile did when the
+ * preferences lived in the browser.
+ * @param page - a page that has not loaded the application yet.
+ * @param signInUrl - the scaffold's authenticated URL.
+ */
+export async function startFromDefaults(page: Page, signInUrl: string): Promise<void> {
+  await saveClientState(page, { remove: Object.keys(savedClientStateAt(signInUrl)) }, signInUrl)
 }
 
 /**

@@ -512,7 +512,10 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
     const sessionId = scaffold.ctx.agents.list()[0]!.id
     // Shell activity is exercised with real PTYs in the provider tests; this scenario isolates window ownership.
     vi.spyOn(handles[0]!, 'inspectActivity').mockResolvedValue({ state: 'idle', revision: 1 })
+    const layoutBefore = JSON.stringify(savedClientState(page))
     await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
+    // A new window starts from what the Host saved, so the collapse must reach it first.
+    await expect.poll(() => JSON.stringify(savedClientState(page))).not.toBe(layoutBefore)
     const second = await page.context().newPage()
     const transport = await controlTransport(second)
     await second.goto(page.url(), { waitUntil: 'load' })

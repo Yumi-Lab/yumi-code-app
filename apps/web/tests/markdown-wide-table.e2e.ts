@@ -20,7 +20,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, saveClientState } from './support.ts'
+import { newEnglishPage, reloadWithClientState, saveClientState, savedClientState, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/markdown-wide-table', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(
@@ -351,13 +351,20 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
     const context = await touchBrowser.newContext({
       viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: engine === 'chromium', locale: 'en-US',
     })
+    // The touch page shares the Host's preferences: once it is closed, put back the selection and layout the
+    // main page's later cases reload into.
+    const before = savedClientState(page)
+    onTestFinished(async () => {
+      await context.close()
+      await saveClientState(page, { set: before, remove: Object.keys(savedClientState(page)).filter(key => !(key in before)) })
+    })
     const touchPage = await context.newPage()
     const touchConsole = watchConsole(touchPage)
     onTestFailed(() => saveFailureShot(touchPage, `markdown-wide-table-touch-${engine}`))
     await touchPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     const group = touchPage.getByRole('treeitem').first()
     await touchPage.getByRole('button', { name: 'Open sidebar', exact: true }).first().click()
-    await group.click()
+    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     await touchPage.getByRole('treeitem').filter({ hasText: 'Markdown wide tables' }).click()
     await touchPage.getByText(TAIL_MARKER, { exact: true }).waitFor()
     expect(await touchPage.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
@@ -456,8 +463,10 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
     const before = await readStop(page, 1680)
     // Restore this page's width preference before the later viewport checks.
     onTestFinished(async () => {
-      await saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-      await page.reload({ waitUntil: 'load' })
+      await reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
+      // The reload reopens the Session but not the collapsed sidebar the layout checks measure against.
+      await page.getByText(TAIL_MARKER, { exact: true }).waitFor({ timeout: 15_000 })
+      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
       await settleAt(1679)
       await settleAt(1680)
     })
@@ -509,7 +518,8 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
       await hidpiPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
       const groupRow = hidpiPage.locator('[role="treeitem"]').first()
       await groupRow.waitFor({ timeout: 15_000 })
-      await groupRow.click()
+      // The Host keeps the group expanded from the first page.
+      if (await groupRow.getAttribute('aria-expanded') !== 'true') await groupRow.click()
       const sessionRow = hidpiPage.locator('[role="treeitem"]').nth(1)
       await sessionRow.waitFor({ timeout: 10_000 })
       await sessionRow.click()
