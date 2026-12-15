@@ -25,6 +25,7 @@ import css from '../src/client/TaskManagerPage.module.css'
 import modalCss from '../../ui-primitives/src/client/Modal.module.css'
 import pluginsCss from '../../ui-plugin-manager/src/client/PluginManagerPage.module.css'
 import { pinSystemZone } from './zone-fixture.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 /** The Modal layer's own padding, which the delete dialog's cap has to clear. */
 const MODAL_LAYER_PADDING = 24
@@ -122,7 +123,7 @@ function sessionsWithTitles(titles: Partial<Record<SessionId, string>>): Session
 afterEach(() => {
   try {
     cleanup()
-    localStorage.clear()
+    clientState.clear()
   } finally {
     vi.restoreAllMocks()
     vi.useRealTimers()

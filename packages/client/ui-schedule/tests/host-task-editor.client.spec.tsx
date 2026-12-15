@@ -21,6 +21,7 @@ import { en, zh, ja, es, fr, de, ru, pt } from '../src/client/task-manager-local
 import { pinSystemZone } from './zone-fixture.ts'
 import css from '../src/client/TaskManagerPage.module.css'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const targetSession = 'existing-session' as SessionId
 const task: ScheduleCatalogEntry = { kind: 'rrule',
@@ -1596,7 +1597,7 @@ describe('stored timing preservation', () => {
 
 describe('time zone menu', () => {
   const RECENT = 'dsh.schedule.recent-time-zones.v1'
-  beforeEach(() => { localStorage.clear() })
+  beforeEach(() => { clientState.clear() })
 
   it('lists zones that share a name once and keeps the stored zone when that name is chosen', async () => {
     pinSystemZone('Asia/Shanghai')
@@ -1608,7 +1609,7 @@ describe('time zone menu', () => {
     expect(within(menu).getAllByRole('menuitem').map(item => item.textContent))
       .toEqual([zoneName('America/Toronto', 'Asia/Shanghai', t)])
     fireEvent.click(within(menu).getByRole('menuitem'))
-    expect(JSON.parse(localStorage.getItem(RECENT)!)).toEqual(['America/Toronto', 'Asia/Shanghai', 'UTC'])
+    expect(JSON.parse(clientState.getItem(RECENT)!)).toEqual(['America/Toronto', 'Asia/Shanghai', 'UTC'])
     await save(detail)
     expect(h.props.hostActions.edit).not.toHaveBeenCalled()
   })
@@ -1636,7 +1637,7 @@ describe('time zone menu', () => {
       openZones(detail)
       searchZones(query)
       fireEvent.click(screen.getByRole('menuitem', { name: zoneName('Europe/Bucharest', 'UTC', t) }))
-      expect((JSON.parse(localStorage.getItem(RECENT)!) as string[])[0]).toBe('Europe/Bucharest')
+      expect((JSON.parse(clientState.getItem(RECENT)!) as string[])[0]).toBe('Europe/Bucharest')
     }
   })
 
@@ -1670,7 +1671,7 @@ describe('time zone menu', () => {
   it('lists recent zones first, once per name, then the other zones', () => {
     pinSystemZone('UTC')
     vi.mocked(Intl.supportedValuesOf).mockReturnValue(['America/New_York', 'America/Toronto', 'Asia/Tokyo', 'Europe/Berlin'])
-    localStorage.setItem(RECENT, JSON.stringify(['Europe/Paris', 'Asia/Tokyo', 'America/Toronto', 'America/New_York']))
+    clientState.setItem(RECENT, JSON.stringify(['Europe/Paris', 'Asia/Tokyo', 'America/Toronto', 'America/New_York']))
     mount()
     const menu = openZones(openEdit())
     expect(Array.from(menu.querySelectorAll('[role="menuitem"], [role="separator"]'), row => row.getAttribute('role')))

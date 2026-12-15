@@ -10,6 +10,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { ConversationNodeAssembler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {
   ConversationContextReader, ConversationLocation, ConversationMatch,
@@ -455,15 +456,6 @@ describe('browser plugin registration', () => {
   })
 
   it('stores a footer choice for every view of the plugin', async () => {
-    // The browser store rehydrates and writes through localStorage; supply the
-    // minimal storage this Node test environment lacks.
-    const entries = new Map<string, string>()
-    const storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
-      getItem: key => entries.get(key) ?? null,
-      setItem: (key, value) => { entries.set(key, value) },
-      removeItem: (key) => { entries.delete(key) },
-    }
-    vi.stubGlobal('localStorage', storage)
     const bench = await mountPlugin()
     const injectEntry = bench.entries()[0]!.inject as ((sessionId: SessionId) => StatsViewInjected) | undefined
     const injected = injectEntry!(SID)
@@ -475,12 +467,11 @@ describe('browser plugin registration', () => {
       contextMode: 'cumulative',
     })
     // And the choice outlives the process, because the store persists it.
-    expect(JSON.parse(storage.getItem('dsh.stats.preferences') ?? '{}')).toMatchObject({
+    expect(JSON.parse(clientState.getItem('dsh.stats.preferences') ?? '{}')).toMatchObject({
       showTotals: true,
       contextMode: 'cumulative',
     })
     await bench.fiber.dispose()
-    vi.unstubAllGlobals()
   })
 
   it('settles when the subscription resolves while it is being set up', async () => {

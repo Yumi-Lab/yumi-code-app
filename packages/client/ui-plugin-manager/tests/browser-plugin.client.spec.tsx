@@ -5,7 +5,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ILayout, PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -20,7 +20,7 @@ import type { createNavigationStore } from '../src/client/navigation-store.ts'
 import type { ClientSyncFace } from '../src/client/PluginManagerPage.tsx'
 
 usePinnedBrowserLanguages('zh-CN')
-beforeEach(() => { localStorage.clear() })
+beforeEach(() => { clientState.clear() })
 afterEach(cleanup)
 
 type AccessEffect = (() => void) | Iterable<() => void>

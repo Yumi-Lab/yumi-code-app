@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './fonts-dom.client.ts'
 import type { PaneId, SidebarRightTabActions, SidebarRightTabInfo, TabId } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate, responsiveHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
@@ -61,7 +61,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   scrolled.mockReset()
-  localStorage.clear()
+  clientState.clear()
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
 })
 
@@ -182,7 +182,7 @@ function storeDrafts(...bodies: string[]): void {
   const drafts = bodies.map(body => ({ source: { kind: 'change', url: URL7, headSha: HEAD, commits: null },
     comment: { path: 'src/app.ts', side: 'R', startLine: 4, endLine: 4, body,
       hunk: '@@ -3,3 +3,4 @@\n const a3 = 3\n-const x = 4\n+const y = 4\n+const z = 5\n const a5 = 6' } }))
-  localStorage.setItem('test-review', JSON.stringify({ comments: drafts, records: [], body: '', event: 'comment', uncertain: null }))
+  clientState.setItem('test-review', JSON.stringify({ comments: drafts, records: [], body: '', event: 'comment', uncertain: null }))
 }
 
 /** Refused Remote reads, by what the Host said. */
@@ -1724,7 +1724,7 @@ describe('line review actions', () => {
   })
   it('does not dispatch when persisting the outgoing request fails', async () => {
     const m = await comment()
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('quota') })
     m.publish()
     await settle()
     expect(m.faces.submitReview).not.toHaveBeenCalled()
@@ -1732,17 +1732,17 @@ describe('line review actions', () => {
   })
   it('reports quote-record failure without losing the accepted input reference', async () => {
     const m = await comment({ source: { kind: 'local' } })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('quota') })
     fireEvent.click(m.sectionQueries.getByRole('button', { name: 'Add to input' }))
     expect(m.faces.addReviewToInput).toHaveBeenCalledOnce()
     expect(m.faces.report).toHaveBeenCalledWith('review.saveFailed')
   })
   it('shows malformed persisted data without overwriting it', async () => {
-    localStorage.setItem('test-review', 'invalid')
+    clientState.setItem('test-review', 'invalid')
     const m = mount()
     await settle()
     expect(m.view.getByText(en['review.loadFailed'])).toBeTruthy()
-    expect(localStorage.getItem('test-review')).toBe('invalid')
+    expect(clientState.getItem('test-review')).toBe('invalid')
   })
   it('filters and folds the tree, preserving its selection while hidden', async () => {
     const m = mount()

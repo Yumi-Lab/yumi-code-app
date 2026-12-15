@@ -2,7 +2,7 @@
  * Layout plugin, browser half: one register() call contributes AppFrame into
  * the runtime's built-in 'root' slot and, in the same breath, declares the
  * child slots (declaration = exclusive render authority), seats the
- * layout store (panel geometry, whose widths persist in localStorage), and
+ * layout store (panel geometry, whose widths persist in the Host-kept client state), and
  * wires the panel-action service face.
  * ctx.layout selects the main panel and controls column geometry; Session
  * selection belongs to the Session Controller. A second effect seats the theme

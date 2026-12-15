@@ -10,14 +10,15 @@ import { createMicrophoneDeviceStore } from '../src/client/microphone-device.ts'
 import { Recording, RecordingError } from '../src/client/audio.ts'
 import { en, zh } from '../src/client/locales.ts'
 import { captureFixture } from './audio-fixture.client.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const t = makeTranslate(zh, commonZh)
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1))
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
 })
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); clientState.clear(); vi.unstubAllGlobals() })
 
 function fixture() {
   const audio = captureFixture(), selection = createMicrophoneDeviceStore()
@@ -99,7 +100,7 @@ it('keeps device choices available after permission denial', async () => {
 })
 
 it.each([null, 'usb', { id: 3, label: 'USB' }, { id: 'usb' }])('ignores invalid persisted microphone fields: %j', (saved) => {
-  localStorage.setItem('dsh.voice-input.microphone', JSON.stringify(saved))
+  clientState.setItem('dsh.voice-input.microphone', JSON.stringify(saved))
   expect(createMicrophoneDeviceStore().getSnapshot()).toEqual({ id: '', label: '' })
 })
 
@@ -393,7 +394,7 @@ it('persists raw unnamed labels and translates a retained permission failure', a
 })
 
 it('shows a localized name while a restored unnamed selection awaits enumeration', async () => {
-  localStorage.setItem('dsh.voice-input.microphone', JSON.stringify({ id: 'usb', label: '' }))
+  clientState.setItem('dsh.voice-input.microphone', JSON.stringify({ id: 'usb', label: '' }))
   const b = fixture()
   try {
     expect(selector().selectedOptions[0]?.textContent).toBe(zh.unnamedSelectedMicrophone)
@@ -454,7 +455,7 @@ it('uses the acquired device group to show its physical name without the browser
 })
 
 it('does not restore a previous default device name and persists only the system preference', async () => {
-  localStorage.setItem('dsh.voice-input.microphone', JSON.stringify({ id: '', label: 'Previous default microphone' }))
+  clientState.setItem('dsh.voice-input.microphone', JSON.stringify({ id: '', label: 'Previous default microphone' }))
   const b = fixture()
   try {
     expect(selector().selectedOptions[0]?.textContent).toBe(zh.systemMicrophone)

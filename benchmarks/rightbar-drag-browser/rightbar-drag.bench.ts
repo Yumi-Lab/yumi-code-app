@@ -4,7 +4,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from '../../apps/web/tests/scaffold.ts'
-import { newEnglishPage } from '../../apps/web/tests/support.ts'
+import { newEnglishPage, startWithClientStateDefault } from '../../apps/web/tests/support.ts'
 import { HISTORY_TURNS, SESSION_ID, syntheticHistory } from './synthetic-history.ts'
 
 const SAMPLES = 2
@@ -199,7 +199,7 @@ async function measureFixedColumn(browser: Browser, url: string): Promise<void> 
   try {
     const consoleWatch = watchConsole(page)
     await page.setViewportSize(FIXED_VIEWPORT)
-    await page.addInitScript(width => { localStorage.setItem('dsh.conversation.contentWidth', String(width)) }, FIXED_COLUMN_PX)
+    await startWithClientStateDefault(page, 'dsh.conversation.contentWidth', String(FIXED_COLUMN_PX))
     const elements = await openLoadedSidebar(page, url)
     const panelSelector = '[data-sidebar-right-panel="push"][data-sidebar-right-open]'
     const panel = page.locator(panelSelector)

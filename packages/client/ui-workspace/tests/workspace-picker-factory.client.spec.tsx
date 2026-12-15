@@ -16,7 +16,7 @@ import { useRef, useState } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -29,7 +29,7 @@ import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
 usePinnedBrowserLanguages('zh-CN')
 
 afterEach(cleanup)
-beforeEach(() => { localStorage.clear() })
+beforeEach(() => { clientState.clear() })
 
 const ALPHA = 'w-alpha' as WorkspaceId
 const ADD = '添加工作区…'

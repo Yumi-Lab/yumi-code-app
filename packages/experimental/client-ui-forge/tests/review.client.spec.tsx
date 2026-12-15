@@ -15,6 +15,7 @@ import { SubmitReview } from '../src/client/SubmitReview.tsx'
 import { ReviewComposer, type ReviewActions } from '../src/client/ReviewComposer.tsx'
 import { en } from '../src/client/locales.ts'
 import { hostCopy } from './client-fixtures.client.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const english = makeTranslate(en)
 /** Copy of a view of a GitHub pull request, which names the code host and the noun. */
@@ -27,11 +28,11 @@ const file: ForgeDiffFile = { path: 'a.ts', previousPath: null, status: 'modifie
 
 const selection: ReviewSelection = { source: { kind: 'change', url: 'https://github.com/octo/demo/pull/7', headSha: 'a'.repeat(40), commits: null },
   comment: { ...selectReviewLines(file, 'R', 3, 4)!, body: '为什么新增这两行？' } }
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); clientState.clear(); vi.restoreAllMocks() })
 
 /** Store comment drafts the way an earlier panel kept them in the browser, then open the queue over them. */
 function drafted(...drafts: ReviewSelection[]): ReviewQueue {
-  localStorage.setItem('review-test', JSON.stringify({ comments: drafts, records: [], body: '', event: 'comment', uncertain: null }))
+  clientState.setItem('review-test', JSON.stringify({ comments: drafts, records: [], body: '', event: 'comment', uncertain: null }))
   return new ReviewQueue('review-test')
 }
 
@@ -210,7 +211,7 @@ describe('pending reviews', () => {
     queue.summarize('Summary', 'request-changes')
     queue.begin({ kind: 'comment', headSha: 'a'.repeat(40), comment: selection.comment })
     expect(queue.close()).toBe(true)
-    expect(localStorage.getItem('review-test')).toBeNull()
+    expect(clientState.getItem('review-test')).toBeNull()
     expect(queue.published(selection, 'https://github.com/octo/demo/pull/7#comment-1')).toBe(false)
     expect(queue.finish(true)).toBe(false)
     expect(queue.recordAgent(selection)).toBe(false)
@@ -218,7 +219,7 @@ describe('pending reviews', () => {
   })
   it('closes in memory and reports a storage removal failure', () => {
     const queue = drafted(selection)
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => { throw new DOMException('Denied', 'SecurityError') })
+    vi.spyOn(clientState, 'removeItem').mockImplementationOnce(() => { throw new DOMException('Denied', 'SecurityError') })
     expect(queue.close()).toBe(false)
     expect(queue.getSnapshot().comments).toEqual([])
     expect(queue.recordAgent(selection)).toBe(false)
@@ -242,7 +243,7 @@ describe('pending reviews', () => {
     expect(listener).toHaveBeenCalled()
   })
   it('restores old drafts and keeps inline identities through editing and publication', () => {
-    localStorage.setItem('review-test', JSON.stringify({ comments: [selection], body: '', event: 'comment', uncertain: null }))
+    clientState.setItem('review-test', JSON.stringify({ comments: [selection], body: '', event: 'comment', uncertain: null }))
     const queue = new ReviewQueue('review-test')
     const first = queue.fileComments('a.ts', selection.source)
     expect(first.threads).toHaveLength(1)
@@ -295,11 +296,11 @@ describe('pending reviews', () => {
     expect(new ReviewQueue('review-test').fileComments('a.ts', chosen.source).threads).toHaveLength(1)
   })
   it('preserves malformed stored bytes and refuses to overwrite them', () => {
-    localStorage.setItem('review-test', 'broken')
+    clientState.setItem('review-test', 'broken')
     const queue = new ReviewQueue('review-test')
     expect(queue.getSnapshot().error).toBe('load')
     expect(queue.recordAgent(selection)).toBe(false)
-    expect(localStorage.getItem('review-test')).toBe('broken')
+    expect(clientState.getItem('review-test')).toBe('broken')
   })
   it.each([
     ['staged', null],
@@ -307,12 +308,12 @@ describe('pending reviews', () => {
   ])('shows a stored %s record that names no base in the comparison without a chosen branch', (scope, base) => {
     const local = { ...selection, source: { kind: 'local' as const, scope, base, baseRef: null, commits: null } }
     expect(new ReviewQueue('review-test').recordAgent(local)).toBe(true)
-    const stored = JSON.parse(localStorage.getItem('review-test') ?? '') as { records: { selection: { source: Record<string, unknown> } }[] }
+    const stored = JSON.parse(clientState.getItem('review-test') ?? '') as { records: { selection: { source: Record<string, unknown> } }[] }
     for (const record of stored.records) {
       Reflect.deleteProperty(record.selection.source, 'base')
       Reflect.deleteProperty(record.selection.source, 'baseRef')
     }
-    localStorage.setItem('review-test', JSON.stringify(stored))
+    clientState.setItem('review-test', JSON.stringify(stored))
 
     const reopened = new ReviewQueue('review-test')
     expect(reopened.fileComments('a.ts', local.source).threads).toHaveLength(1)
@@ -355,7 +356,7 @@ describe('pending reviews', () => {
     const queue = new ReviewQueue('review-test')
     queue.recordAgent(selection)
     const key = queue.fileComments('a.ts', selection.source).threads[0]!.key
-    const setter = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
+    const setter = vi.spyOn(clientState, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
     expect(queue.removeRecord(key)).toBeNull()
     expect(queue.getSnapshot()).toMatchObject({ error: 'save', records: [{ kind: 'agent' }] })
     setter.mockRestore()
@@ -366,7 +367,7 @@ describe('pending reviews', () => {
   })
   it('keeps the previous queue on quota failure and allows retry after recovery', () => {
     const queue = new ReviewQueue('review-test')
-    const setter = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
+    const setter = vi.spyOn(clientState, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
     expect(queue.recordAgent(selection)).toBe(false)
     expect(queue.getSnapshot()).toMatchObject({ error: 'save', records: [] })
     setter.mockRestore()
@@ -607,7 +608,7 @@ describe('inline records', () => {
     const onRemoved = vi.fn<NonNullable<ReviewActions['onRemoved']>>()
     const view = render(<ReviewThread thread={thread} actions={{ source: selection.source, addToInput: () => true, records, onRemoved }}
       locked={false} outdated t={t} />)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
+    vi.spyOn(clientState, 'setItem').mockImplementationOnce(() => { throw new DOMException('quota', 'QuotaExceededError') })
     choose(view, 'Remove')
     expect(view.getByRole('alert')).toHaveProperty('textContent', en['review.saveFailed'])
     expect(onRemoved).not.toHaveBeenCalled()
@@ -693,10 +694,10 @@ describe('submission availability', () => {
     const source = kind === 'different-pr' ? { kind: 'change' as const, url: 'other', headSha: 'a'.repeat(40), commits: null }
       : kind === 'different-head' ? { kind: 'change' as const, url: 'https://github.com/octo/demo/pull/7', headSha: 'b', commits: null } : selection.source
     const queue = drafted({ ...selection, source, comment: { ...selection.comment, body: kind === 'empty-comment' ? '' : 'Text' } })
-    if (kind === 'load') localStorage.setItem('review-test', 'invalid')
+    if (kind === 'load') clientState.setItem('review-test', 'invalid')
     const opened = kind === 'load' ? new ReviewQueue('review-test') : queue
     if (kind === 'save') {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+      vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('quota') })
       queue.summarize('Summary', 'comment')
     }
     if (kind === 'local') vi.spyOn(queue, 'getSnapshot').mockReturnValue({ ...queue.getSnapshot(), comments: [{ ...selection, source: { kind: 'local', scope: 'branch', base: 'origin/main', baseRef: null, commits: null } }] })

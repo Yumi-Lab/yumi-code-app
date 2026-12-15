@@ -16,6 +16,7 @@ import { TaskTabBindings, type TaskTabPage } from '../src/client/task-tab-bindin
 import { createEditorStore } from '../src/client/editor-store.ts'
 import { en, zh } from '../src/client/task-manager-locales.ts'
 import css from '../src/client/TaskManagerPage.module.css'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 type Entry = ScheduleCatalogEntry
 
@@ -50,7 +51,7 @@ function sessionsWithTitle(title: string): SessionListState {
   }
 }
 
-afterEach(() => { cleanup(); localStorage.clear() })
+afterEach(() => { cleanup(); clientState.clear() })
 
 /** Whether `later` follows `earlier` in document order. */
 function follows(earlier: Element, later: Element): boolean {
@@ -564,7 +565,7 @@ describe('task tab chip', () => {
     const view = render(<ScheduleTaskTabTitle {...props} />)
     expect(view.container.textContent).toBe(at.title)
     // A window with no saved binding names no task.
-    localStorage.clear()
+    clientState.clear()
     view.rerender(<ScheduleTaskTabTitle {...props} taskBindings={new TaskTabBindings()} />)
     expect(view.container.textContent).toBe(en['detail.label'])
   })

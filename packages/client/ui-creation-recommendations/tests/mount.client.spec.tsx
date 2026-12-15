@@ -12,8 +12,9 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { apply, inject } from '../src/client/mount.ts'
 import { apply as hostApply } from '../src/index.ts'
 import { en } from '../src/client/locales.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
-afterEach(() => { cleanup(); localStorage.clear() })
+afterEach(() => { cleanup(); clientState.clear() })
 
 it('registers the page body and its copy for the plugin lifetime', async () => {
   hostApply()

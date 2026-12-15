@@ -17,7 +17,7 @@ import {
 } from './search-rules.ts'
 
 /**
- * The localStorage key the preferences of every workspace are stored under.
+ * The client-state key the preferences of every workspace are stored under.
  *
  * Each entry holds whichever of `rules`, `showHidden`, and `respectGitignore`
  * differ from their defaults. Every field is optional on read:

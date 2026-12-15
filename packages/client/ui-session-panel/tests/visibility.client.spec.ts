@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { PINNED_STORAGE_KEY, SessionPanelState, presentationOf } from '../src/client/visibility.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const A = 'session-a' as SessionId
 const B = 'session-b' as SessionId
@@ -18,7 +19,7 @@ const observations = new Map<Element, Observation>()
 let nextProbe = 0
 
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   observations.clear()
   vi.stubGlobal('ResizeObserver', class {
     private readonly callback: ResizeObserverCallback
@@ -39,7 +40,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.unstubAllGlobals()
 })
 
@@ -182,7 +183,7 @@ describe('SessionPanelState visibility', () => {
     expect(state.visibility.getSnapshot().overlay).toBeNull()
     state.toggle(A)
     expect(state.visibility.getSnapshot()).toEqual({ pinned: false, overlay: null })
-    expect(localStorage.getItem(PINNED_STORAGE_KEY)).toBe('false')
+    expect(clientState.getItem(PINNED_STORAGE_KEY)).toBe('false')
     expect(new SessionPanelState().visibility.getSnapshot().pinned).toBe(false)
     state.toggle(A)
     expect(state.visibility.getSnapshot().pinned).toBe(true)
@@ -210,7 +211,7 @@ describe('SessionPanelState visibility', () => {
   })
 
   it('treats a stored value other than false as the default', () => {
-    localStorage.setItem(PINNED_STORAGE_KEY, '"yes"')
+    clientState.setItem(PINNED_STORAGE_KEY, '"yes"')
     expect(newState().state.visibility.getSnapshot().pinned).toBe(true)
   })
 

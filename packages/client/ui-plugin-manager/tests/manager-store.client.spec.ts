@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import type { BundleInfo, ChangeResult, ManagementError, PluginEntryId, PluginInfo, PluginInstallRequestId } from '@deepseek-ai/dsh-api-remotes/client'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -1579,11 +1580,9 @@ describe('PluginManagerController', () => {
   it('lists pnpm\'s own configuration once when it names the registry the Host also offers', async () => {
     const shared = { registry: null, fallbackRegistries: [MIRROR], resolved: MIRROR }
     const storage = new Map([['dsh.plugin-manager.install-registry', JSON.stringify({ kind: 'offered', registry: MIRROR })]])
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => { storage.set(key, value) },
-      removeItem: (key: string) => { storage.delete(key) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => storage.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { storage.set(key, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { storage.delete(key) })
     try {
       const { face, state } = bench({ registries: vi.fn(() => Promise.resolve(ok(shared))) })
       face.openInstall()
@@ -1594,16 +1593,15 @@ describe('PluginManagerController', () => {
       expect(state().install.registry).toEqual({ kind: 'offered', registry: null })
     } finally {
       vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     }
   })
 
   it('keeps a remembered pnpm configuration that names its own registry', async () => {
     const storage = new Map([['dsh.plugin-manager.install-registry', JSON.stringify({ kind: 'offered', registry: null })]])
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => { storage.set(key, value) },
-      removeItem: (key: string) => { storage.delete(key) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => storage.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { storage.set(key, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { storage.delete(key) })
     try {
       const { face, state } = bench()
       face.openInstall()
@@ -1611,6 +1609,7 @@ describe('PluginManagerController', () => {
       expect(state().install.registry).toEqual({ kind: 'offered', registry: null })
     } finally {
       vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     }
   })
 
@@ -1632,11 +1631,9 @@ describe('PluginManagerController', () => {
 
   it('refuses a custom registry that is not an http(s) URL before asking the Host, and remembers the registry last used', async () => {
     const storage = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => { storage.set(key, value) },
-      removeItem: (key: string) => { storage.delete(key) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => storage.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { storage.set(key, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { storage.delete(key) })
     try {
       const { plugins, face, state, track } = bench({
         inspect: vi.fn(() => Promise.resolve(ok({ ...INSPECTED, registry: 'https://npm.corp.example/' }))),
@@ -1687,6 +1684,7 @@ describe('PluginManagerController', () => {
       expect(closed.state().install).toMatchObject({ open: false, registries: null })
     } finally {
       vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     }
   })
 
@@ -1783,11 +1781,9 @@ describe('Host registry response recommendation', () => {
     const registry = 'https://old.example/'
     const storage = new Map([[key, JSON.stringify({ kind: 'offered', registry })]])
     const registries = deferred<ReturnType<typeof ok<typeof REGISTRIES>>>()
-    vi.stubGlobal('localStorage', {
-      getItem: (name: string) => storage.get(name) ?? null,
-      setItem: (name: string, value: string) => { storage.set(name, value) },
-      removeItem: (name: string) => { storage.delete(name) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((name: string) => storage.get(name) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((name: string, value: string) => { storage.set(name, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((name: string) => { storage.delete(name) })
     try {
       const { face, state, plugins, probe } = bench({
         registries: vi.fn(() => registries.promise),
@@ -1809,6 +1805,7 @@ describe('Host registry response recommendation', () => {
     } finally {
       registries.resolve(ok(REGISTRIES))
       vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     }
   })
 

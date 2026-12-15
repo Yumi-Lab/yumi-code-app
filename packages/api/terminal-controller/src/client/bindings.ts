@@ -1,6 +1,7 @@
 /** Independent content-to-terminal records keep concurrent browser writes disjoint. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WebTerminalId } from '../types.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const PREFIX = 'dsh.terminal.binding.v1.'
 
@@ -18,9 +19,8 @@ export class TerminalBindings {
     const key = this.key(sessionId, contentId)
     const known = this.memory.get(key)
     if (known !== undefined) return known
-    if (typeof localStorage === 'undefined') return undefined
     try {
-      const raw = localStorage.getItem(key)
+      const raw = clientState.getItem(key)
       if (raw === null) return undefined
       const value: unknown = JSON.parse(raw)
       if (typeof value !== 'string' || !/^[\w-]{1,128}$/u.test(value)) return undefined
@@ -38,8 +38,7 @@ export class TerminalBindings {
   set(sessionId: SessionId, contentId: string, id: WebTerminalId): void {
     const key = this.key(sessionId, contentId)
     this.memory.set(key, id)
-    if (typeof localStorage === 'undefined') return
-    try { localStorage.setItem(key, JSON.stringify(id)) }
+    try { clientState.setItem(key, JSON.stringify(id)) }
     catch (error) { console.error('Terminal binding persistence failed:', error) }
   }
 
@@ -51,8 +50,7 @@ export class TerminalBindings {
   delete(sessionId: SessionId, contentId: string): void {
     const key = this.key(sessionId, contentId)
     this.memory.delete(key)
-    if (typeof localStorage === 'undefined') return
-    try { localStorage.removeItem(key) }
+    try { clientState.removeItem(key) }
     catch (error) { console.error('Terminal binding cleanup failed:', error) }
   }
 

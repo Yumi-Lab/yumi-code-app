@@ -7,6 +7,7 @@
  */
 
 import { z } from 'zod'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 /** Prefix of every storage key; the index of Sessions with marks uses it with the `sessions` suffix. */
 const PREFIX = 'dsh.forge-viewed.v1'
@@ -83,16 +84,8 @@ export class ViewedFiles {
    * @returns unsubscribe.
    */
   readonly subscribe = (listener: () => void): (() => void) => {
-    // Storage events that arrived while nothing listened are lost, so the first subscriber reads storage again.
-    if (this.listeners.size === 0) {
-      window.addEventListener('storage', this.stored)
-      this.reload()
-    }
     this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-      if (this.listeners.size === 0) window.removeEventListener('storage', this.stored)
-    }
+    return () => { this.listeners.delete(listener) }
   }
 
   /**
@@ -117,7 +110,7 @@ export class ViewedFiles {
     const recent = Object.entries(sources).sort(([, left], [, right]) => right.at - left.at).slice(0, MAX_SOURCES)
     const next = Object.fromEntries(recent)
     try {
-      localStorage.setItem(this.key, JSON.stringify(next))
+      clientState.setItem(this.key, JSON.stringify(next))
     } catch (_error) {
       return false
     }
@@ -129,17 +122,11 @@ export class ViewedFiles {
   /** The saved marks of this Session, or undefined when storage cannot be read or holds an entry it cannot parse. */
   private load(): Sources | undefined {
     try {
-      const raw = localStorage.getItem(this.key)
+      const raw = clientState.getItem(this.key)
       return raw === null ? {} : saved.parse(JSON.parse(raw))
     } catch (_error) {
       return undefined
     }
-  }
-
-  /** Show the saved marks when they differ from the shown ones. */
-  private reload(): void {
-    const sources = this.load() ?? {}
-    if (JSON.stringify(sources) !== JSON.stringify(this.sources)) this.replace(sources)
   }
 
   private replace(sources: Sources): void {
@@ -148,17 +135,12 @@ export class ViewedFiles {
     for (const listener of this.listeners) listener()
   }
 
-  /** Another document changed this Session's entry, or with a null key cleared the whole storage. */
-  private readonly stored = (event: StorageEvent): void => {
-    if (event.key === this.key || event.key === null) this.reload()
-  }
-
   /** Move this Session to the front of the index and drop the marks of Sessions beyond {@link MAX_SESSIONS}. */
   private remember(): void {
     const key = `${PREFIX}.sessions`
     let listed: readonly string[] = []
     try {
-      listed = index.parse(JSON.parse(localStorage.getItem(key) ?? '[]'))
+      listed = index.parse(JSON.parse(clientState.getItem(key) ?? '[]'))
     } catch (_error) {
       // An unreadable index is replaced by one that lists only this Session.
     }
@@ -173,6 +155,6 @@ export class ViewedFiles {
 
 /** Keep the first {@link MAX_SESSIONS} Sessions in the index and remove the marks of the rest. */
 function writeIndex(key: string, sessions: readonly string[]): void {
-  for (const dropped of sessions.slice(MAX_SESSIONS)) localStorage.removeItem(`${PREFIX}.${JSON.stringify(dropped)}`)
-  localStorage.setItem(key, JSON.stringify(sessions.slice(0, MAX_SESSIONS)))
+  for (const dropped of sessions.slice(MAX_SESSIONS)) clientState.removeItem(`${PREFIX}.${JSON.stringify(dropped)}`)
+  clientState.setItem(key, JSON.stringify(sessions.slice(0, MAX_SESSIONS)))
 }

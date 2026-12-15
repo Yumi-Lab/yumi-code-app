@@ -2431,6 +2431,23 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-authentication-token -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-client-state -->
+<a id="deepseek-aidsh-host-client-state"></a>
+
+## `@deepseek-ai/dsh-host-client-state`
+
+- `inject`: `connection` · `webServer`
+- `source`: [`packages/host/client-state/src/index.ts`](../packages/host/client-state/src/index.ts)
+
+```ts config-catalog
+/** Where the saved entries live. */
+export interface Config {
+  /** Absolute path of the JSON file holding the owner's entries. */
+  file: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-host-client-state -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-host-directory-picker-browse -->
 <a id="deepseek-aidsh-host-directory-picker-browse"></a>
 

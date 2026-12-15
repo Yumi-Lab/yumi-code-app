@@ -315,7 +315,7 @@ function stepped(surface: SurfaceState, step: HistoryStepper): SurfaceState {
 }
 
 /**
- * Create the Sidebar store handle with per-Session JSON persistence in localStorage.
+ * Create the Sidebar store handle with per-Session JSON persistence in the Host-kept client state.
  *
  * The default page arrives as a thunk: a pane is seeded when a split or an
  * expansion of an empty column needs one, which can be long after the store was

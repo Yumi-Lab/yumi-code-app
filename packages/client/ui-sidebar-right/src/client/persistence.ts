@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { applyOp, createIdMinter, EMPTY_HISTORY, planSettle, replay, type LayoutState } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { isContentTab } from './contract/seed.ts'
 import type { SurfaceState } from './stores.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 /** Persistence namespace shared by scoped stores and startup discovery. */
 export const sidebarPersistence = 'dsh.sidebar-right.v1'
@@ -75,9 +76,8 @@ function restoredLayout(layout: LayoutState, minted: number): LayoutState {
  * @returns the saved surface, or undefined when absent, inaccessible or invalid.
  */
 export function readSidebarLayout(sessionId: string): SurfaceState | undefined {
-  if (typeof localStorage === 'undefined') return undefined
   let raw: string | null
-  try { raw = localStorage.getItem(`${sidebarPersistence}.${sessionId}`) }
+  try { raw = clientState.getItem(`${sidebarPersistence}.${sessionId}`) }
   catch (_storageUnavailable) { return undefined }
   if (raw === null) return undefined
   try {
@@ -98,9 +98,8 @@ export function readSidebarLayout(sessionId: string): SurfaceState | undefined {
  * @param surface - current in-memory surface.
  */
 export function writeSidebarLayout(sessionId: string, surface: SurfaceState): void {
-  if (typeof localStorage === 'undefined') return
   const saved = { bySession: { [sessionId]: { layout: surface.layout, minted: surface.minted } } }
-  try { localStorage.setItem(`${sidebarPersistence}.${sessionId}`, JSON.stringify(saved)) }
+  try { clientState.setItem(`${sidebarPersistence}.${sessionId}`, JSON.stringify(saved)) }
   catch (error) { console.error('Sidebar layout persistence failed:', error) }
 }
 
@@ -109,7 +108,6 @@ export function writeSidebarLayout(sessionId: string, surface: SurfaceState): vo
  * @param sessionId - storage scope to discard.
  */
 export function clearSidebarLayout(sessionId: string): void {
-  if (typeof localStorage === 'undefined') return
-  try { localStorage.removeItem(`${sidebarPersistence}.${sessionId}`) }
+  try { clientState.removeItem(`${sidebarPersistence}.${sessionId}`) }
   catch (_storageUnavailable) { /* The invalid layout is still excluded from this window. */ }
 }

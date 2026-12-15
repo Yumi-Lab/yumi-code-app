@@ -102,6 +102,13 @@
     - id: directory-picker
       name: '@deepseek-ai/dsh-host-directory-picker-auto'
 
+    # Browser preferences live on the Host, never in the browser's Web Storage:
+    # owner pages open with the saved set and save it back to this file.
+    - id: client-state
+      name: '@deepseek-ai/dsh-host-client-state'
+      config:
+        file: !!js dshHomePath('state', 'client-state.json')
+
     # Read-only projection of current Loader entries for trusted client RPCs.
     - id: plugin-inventory
       name: '@deepseek-ai/dsh-host-plugin-inventory'

@@ -2,7 +2,7 @@
 import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ISession } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -43,7 +43,7 @@ afterEach(() => {
 })
 // The chat store persists under its declared key; clear between cases.
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   Object.defineProperty(document, 'fonts', { configurable: true, value: new EventTarget() })
 })

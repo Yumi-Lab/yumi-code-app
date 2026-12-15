@@ -15,6 +15,7 @@ import { QuestionComposer as Composer, parseRecommendedLabel } from '../src/clie
 import { en, zh } from '../src/client/locales.ts'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 // Every session-scope fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -169,7 +170,7 @@ function QuestionComposer(props: Omit<QuestionComposerProps, 'useQuestionCard'>)
 }
 
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   const instance = createQuestionDraftStore().create(SID)
   draftInstance = instance
   const useStore: QuestionComposerProps['useStore'] = selector => useSyncExternalStore(

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ConnectionGeneration, ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { FrameRx } from '@deepseek-ai/dsh-frame-forwarding/client'
 import type { FrameRxId } from '@deepseek-ai/dsh-frame-forwarding/types'
@@ -24,7 +24,7 @@ const root = document.documentElement
 const viewport = { width: window.innerWidth, height: window.innerHeight }
 
 afterEach(() => {
-  localStorage.clear()
+  clientState.clear()
   root.removeAttribute('data-windows-titlebar')
   root.removeAttribute('data-fullscreen')
   root.style.removeProperty('--dsh-windows-titlebar-height')

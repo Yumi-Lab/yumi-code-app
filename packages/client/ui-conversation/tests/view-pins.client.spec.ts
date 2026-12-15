@@ -2,9 +2,10 @@
 /** Conversation View pins share one in-memory root list for every Session and ignore Chat. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createViewPins } from '../src/client/view-pins.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const KEY = 'dsh.slot.manual-order.conversation.view.v1'
-afterEach(() => { localStorage.clear() })
+afterEach(() => { clientState.clear() })
 
 describe('Conversation View pins', () => {
   it('keeps unpinned View ids in memory without restoring them in a new instance', () => {
@@ -14,7 +15,7 @@ describe('Conversation View pins', () => {
     expect(pins.unpinned.getSnapshot()).toBe(initial)
     pins.setPinned('trajectory', false)
     pins.setPinned('timeline', false)
-    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(clientState.getItem(KEY)).toBeNull()
     expect(createViewPins().unpinned.getSnapshot()).toEqual([])
     pins.setPinned('trajectory', true)
     expect(pins.unpinned.getSnapshot()).toEqual(['timeline'])
@@ -41,7 +42,7 @@ describe('Conversation View pins', () => {
   })
 
   it('ignores a legacy stored list instead of restoring it', () => {
-    localStorage.setItem(KEY, JSON.stringify({ unpinned: ['trajectory'] }))
+    clientState.setItem(KEY, JSON.stringify({ unpinned: ['trajectory'] }))
     const pins = createViewPins()
     const snapshot = pins.unpinned.getSnapshot()
     expect(snapshot).toEqual([])

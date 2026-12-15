@@ -5,7 +5,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 /**
  * Create the record of the composer preset notice's dismissal.
- * @returns a plugin-owned preference kept in this browser's localStorage: false until the notice is dismissed, true
+ * @returns a plugin-owned preference kept in the Host-kept client state: false until the notice is dismissed, true
  * from then on in every Session; unavailable storage only disables persistence.
  */
 export function createComposerNoticeStore(): SnapshotStore<boolean> {

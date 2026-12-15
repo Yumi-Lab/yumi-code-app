@@ -34,7 +34,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {
   ChildrenDecl, ComposedProps, HostObservable, OwnerOf, RenderOpts, SlotComponent, SlotMap, SlotRenderer,
@@ -531,7 +531,7 @@ export class SlotTestRuntime {
     await this.releaseResponsiveSource()
     await this.sessions.disposeScopes()
     await this.stabilizer(() => this.ctx.fiber.dispose())
-    localStorage.clear()
+    clientState.clear()
   }
 }
 

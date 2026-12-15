@@ -15,12 +15,13 @@ import type { ForgeThreadId } from '@deepseek-ai/dsh-experimental-forge/types'
 import type { SourcedAnnotation } from '../src/client/annotations.ts'
 import type { FileThreads, ThreadActions } from '../src/client/ReviewThreads.tsx'
 import { reviewThread } from './thread-fixtures.client.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const file: ForgeDiffFile = { path: 'a.txt', previousPath: null, status: 'modified', binary: false, oversized: false, untracked: false, submodule: false, layer: 'implementation', digest: 'digest', additions: 3, deletions: 2,
   hunks: [{ oldStart: 2, oldLines: 3, newStart: 2, newLines: 4, lines: [' same', '-old first', '-old last', '+new first', '+new last', '+'] }] }
 const source = { kind: 'local' as const, scope: 'branch', base: 'origin/main', baseRef: null, commits: null }
 const t = makeTranslate(en)
-afterEach(() => { cleanup(); document.getSelection()?.removeAllRanges(); localStorage.clear(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); document.getSelection()?.removeAllRanges(); clientState.clear(); vi.restoreAllMocks() })
 
 function mount(overrides: Partial<DiffFileProps> = {}) {
   const addToInput = vi.fn().mockReturnValue(true)
@@ -455,7 +456,7 @@ it('keeps a hunk with an open comment form or a comment saved in the browser dra
   expect(m.container.querySelector('[data-forge-review-thread="agent"]')).not.toBeNull()
 
   // Without either, the hunk folds.
-  localStorage.clear()
+  clientState.clear()
   const fresh = mount({ file: two, folded })
   expect(fresh.container.querySelector('[data-forge-lens-fold]')).not.toBeNull()
 })
@@ -552,7 +553,7 @@ it('puts saved comments whose place no row draws after the collapsed or folded l
 
 it('tags a comment draft kept in the browser once its hunk or the head changed and then offers no move into the review', () => {
   const change = { kind: 'change' as const, url: 'https://github.com/o/r/pull/1', headSha: 'a', commits: null }
-  localStorage.setItem('draft-place', JSON.stringify({
+  clientState.setItem('draft-place', JSON.stringify({
     comments: [{ source: change, comment: { ...selectReviewLines(file, 'R', 3, 4)!, body: 'Draft' } }], records: [], body: '', event: 'comment', uncertain: null,
   }))
   const records = new ReviewQueue('draft-place')

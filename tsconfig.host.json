@@ -442,6 +442,7 @@
     { "path": "./packages/host/authentication-token" },
     { "path": "./packages/host/authentication-desktop" },
     { "path": "./packages/host/open-in-app" },
+    { "path": "./packages/host/client-state" },
     { "path": "./packages/host/plugin-inventory" },
     { "path": "./packages/boot/plugin-manager" },
     { "path": "./packages/boot/plugin-market" },

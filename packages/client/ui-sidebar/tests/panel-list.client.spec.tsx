@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 /** Global panel rows and DOM focus through the production slot renderer. */
 import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -32,7 +32,7 @@ afterEach(async () => {
   } finally {
     runtimes.clear()
     cleanup()
-    localStorage.clear()
+    clientState.clear()
   }
 })
 
@@ -338,7 +338,7 @@ describe('sidebar launcher pins', () => {
   const PINS_KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
 
   it('ignores stored unpinned panels and shows all registered launchers', async () => {
-    localStorage.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))
+    clientState.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, BETA, PLUGINS, 'removed-plugin'] }))
     const { runtime, locale, view } = await bench()
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
@@ -351,7 +351,7 @@ describe('sidebar launcher pins', () => {
   })
 
   it('shows every panel when the stored list is not a string array', async () => {
-    localStorage.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, 1] }))
+    clientState.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA, 1] }))
     const { runtime, locale, view } = await bench()
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
@@ -393,7 +393,7 @@ describe('sidebar launcher pins', () => {
       .toEqual(['Open Beta panel', 'Unpin Beta panel', 'Open Alpha panel', 'Unpin Alpha panel', 'Dismiss'])
 
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
-    expect(localStorage.getItem(PINS_KEY)).toBeNull()
+    expect(clientState.getItem(PINS_KEY)).toBeNull()
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull() })
     expect(menu.getByRole('menuitem', { name: 'Pin Alpha panel' })).toBeTruthy()
     fireEvent.click(menu.getByRole('menuitem', { name: 'Open Alpha panel' }))

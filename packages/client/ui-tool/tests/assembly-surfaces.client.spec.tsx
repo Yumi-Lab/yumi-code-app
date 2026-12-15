@@ -1,5 +1,5 @@
 import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { toolSessionEvents } from './tool-fixtures.client.ts'
 // @vitest-environment jsdom
@@ -42,7 +42,7 @@ afterEach(() => {
   else Object.defineProperty(document, 'fonts', fonts)
 })
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   Object.defineProperty(document, 'fonts', { configurable: true, value: new EventTarget() })
 })

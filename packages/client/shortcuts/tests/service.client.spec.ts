@@ -6,13 +6,14 @@ import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
 import ShortcutsService from '../src/client/index.ts'
 import { initialShortcutConfig } from '../src/protocol.ts'
 import type { DesktopKeyboardApi, DesktopShortcutsApi, ShortcutConfigSnapshot, ShortcutCommandId } from '../src/protocol.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const disposers: (() => Promise<void>)[] = []
 afterEach(async () => {
   for (const dispose of disposers.splice(0)) await dispose()
   delete document.documentElement.dataset.platform
   Reflect.deleteProperty(window, 'dshDesktop')
-  localStorage.clear()
+  clientState.clear()
   vi.restoreAllMocks()
 })
 const snapshot = (sequence: number): ShortcutConfigSnapshot => ({ ...initialShortcutConfig(), sequence, status: 'ready' })
@@ -109,16 +110,16 @@ it.each(['darwin', 'win32', 'linux'])('rejects %s Desktop startup without its na
   const { api } = desktop()
   document.documentElement.dataset.platform = platform
   Object.defineProperty(window, 'dshDesktop', { configurable: true, value: { shortcuts: api } })
-  const read = vi.spyOn(Storage.prototype, 'getItem'), write = vi.spyOn(Storage.prototype, 'setItem')
+  const read = vi.spyOn(clientState, 'getItem'), write = vi.spyOn(clientState, 'setItem')
   expect(() => mount()).toThrow('Desktop keyboard bridge unavailable')
   expect(api.get).not.toHaveBeenCalled()
   expect(read).not.toHaveBeenCalled(); expect(write).not.toHaveBeenCalled()
 })
 
-it('reports unavailable Desktop storage without reading or writing localStorage', async () => {
+it('reports unavailable Desktop storage without reading or writing the client state', async () => {
   const { keyboard } = desktop()
   Object.defineProperty(window, 'dshDesktop', { configurable: true, value: { keyboard } })
-  const read = vi.spyOn(Storage.prototype, 'getItem'), write = vi.spyOn(Storage.prototype, 'setItem')
+  const read = vi.spyOn(clientState, 'getItem'), write = vi.spyOn(clientState, 'setItem')
   const { service } = mount()
   expect(service.config.getSnapshot().status).toBe('unreadable')
   expect((await service.edit({ type: 'reset-all' }, service.config.getSnapshot().revision)).status).toBe('unreadable')

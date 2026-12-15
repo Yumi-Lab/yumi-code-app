@@ -20,6 +20,7 @@ import { AppWebEntry } from '@deepseek-ai/dsh-client-web'
 import {
   mountReactTestProvider, REACT_TEST_PROVIDER_ID,
 } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import {
   createAssembledRemote, type AssembledRemote, type AssembledRemoteOptions,
 } from './assembled-remote.client.ts'
@@ -237,7 +238,7 @@ export function installAssembledBootEnv(): void {
     restoreWarn = () => { spy.mockRestore() }
     fontsDescriptor = Object.getOwnPropertyDescriptor(document, 'fonts')
     Object.defineProperty(document, 'fonts', { configurable: true, value: new EventTarget() })
-    localStorage.clear()
+    clientState.clear()
     // The locale service derives its provisional locale from the browser and
     // takes an explicit choice only from Host settings. This scenario serves no
     // locale setting, so pinning the navigator selects English.

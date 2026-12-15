@@ -10,7 +10,7 @@ import {
   SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
 } from './columns.ts'
 
-/** localStorage key of the saved sidebar and right panel widths. */
+/** Client-state key of the saved sidebar and right panel widths. */
 export const LAYOUT_WIDTHS_STORAGE_KEY = 'dsh.layout.widths'
 
 /**

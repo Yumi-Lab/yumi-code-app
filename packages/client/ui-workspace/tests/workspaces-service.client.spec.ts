@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises'
 import { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type {
   ISessions, SessionListState, SessionReference, SessionSummary,
@@ -42,11 +42,9 @@ function persistSelection(selection: {
   readonly subagentAddress?: SubagentAddress
 }): Map<string, string> {
   const backing = new Map([['dsh.sessions.current', JSON.stringify(selection)]])
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => backing.get(key) ?? null,
-    setItem: (key: string, value: string) => { backing.set(key, value) },
-    removeItem: (key: string) => { backing.delete(key) },
-  })
+  vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => backing.get(key) ?? null)
+  vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { backing.set(key, value) })
+  vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { backing.delete(key) })
   return backing
 }
 
@@ -475,12 +473,10 @@ describe('UiWorkspaceService', () => {
 
   it('returns to a recent view through the same generation without reopening its history', async () => {
     const storage = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => { storage.set(key, value) },
-      removeItem: (key: string) => { storage.delete(key) },
-      clear: () => { storage.clear() },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => storage.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { storage.set(key, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { storage.delete(key) })
+    vi.spyOn(clientState, 'clear').mockImplementation(() => { storage.clear() })
     const runtime = await SlotTestRuntime.create()
     const sessions = runtime.sessions
     const opened = vi.fn()

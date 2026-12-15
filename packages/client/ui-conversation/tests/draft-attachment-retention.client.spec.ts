@@ -3,7 +3,7 @@
 // composer and its attachments; a removed Session releases them, and a page unload reports what it discarded.
 import { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { FileUploadValue } from '@deepseek-ai/dsh-client-file-upload/client'
 import { makeTranslate, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -84,7 +84,7 @@ function draftFile(name = 'notes.txt'): File {
   return new File([new Uint8Array([1, 2, 3])], name, { type: 'text/plain' })
 }
 
-beforeEach(() => { localStorage.clear() })
+beforeEach(() => { clientState.clear() })
 afterEach(() => { vi.restoreAllMocks() })
 
 describe('draft attachments across a Session switch', () => {
@@ -214,15 +214,15 @@ describe('page unload report', () => {
       if (draft === undefined) throw new Error('draft missing')
       first.shell.addAttachments([draft.id])
       window.dispatchEvent(new Event('pagehide'))
-      expect(localStorage.getItem(UNLOAD_MARK)).toBe('1')
+      expect(clientState.getItem(UNLOAD_MARK)).toBe('1')
     } finally {
       await first.runtime.dispose()
     }
     // A reload starts with an empty registry; the saved mark survives in browser storage.
-    const second = await bench(() => { localStorage.setItem(UNLOAD_MARK, '1') })
+    const second = await bench(() => { clientState.setItem(UNLOAD_MARK, '1') })
     try {
       expect(second.shell.notices.getSnapshot()).toMatchObject({ level: 'error', text: zh['attachments.unavailable'] })
-      expect(localStorage.getItem(UNLOAD_MARK)).toBeNull()
+      expect(clientState.getItem(UNLOAD_MARK)).toBeNull()
     } finally {
       await second.runtime.dispose()
     }
@@ -239,11 +239,11 @@ describe('page unload report', () => {
       const restore = new Event('pageshow') as PageTransitionEvent
       Object.defineProperty(restore, 'persisted', { value: false })
       window.dispatchEvent(restore)
-      expect(localStorage.getItem(UNLOAD_MARK)).toBe('1')
+      expect(clientState.getItem(UNLOAD_MARK)).toBe('1')
       const cached = new Event('pageshow') as PageTransitionEvent
       Object.defineProperty(cached, 'persisted', { value: true })
       window.dispatchEvent(cached)
-      expect(localStorage.getItem(UNLOAD_MARK)).toBeNull()
+      expect(clientState.getItem(UNLOAD_MARK)).toBeNull()
     } finally {
       await b.runtime.dispose()
     }
@@ -252,8 +252,8 @@ describe('page unload report', () => {
   it('keeps working when browser storage refuses the marks', async () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const b = await bench(() => {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
-      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
+      vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('quota') })
+      vi.spyOn(clientState, 'getItem').mockImplementation(() => { throw new Error('denied') })
     })
     try {
       b.behavior().uploadFile = vi.fn(() => Promise.resolve({ ok: true, value: uploadValue('notes.txt') }))
@@ -286,7 +286,7 @@ describe('submitted attachments', () => {
       expect(b.root.resolveDraftAttachments([draft.id])).toHaveLength(1)
       expect(b.runtime.sessions.retainInfo(sessionId()).getSnapshot().retainedBy.draft).toBeUndefined()
       window.dispatchEvent(new Event('pagehide'))
-      expect(localStorage.getItem(UNLOAD_MARK)).toBeNull()
+      expect(clientState.getItem(UNLOAD_MARK)).toBeNull()
     } finally {
       await b.runtime.dispose()
     }

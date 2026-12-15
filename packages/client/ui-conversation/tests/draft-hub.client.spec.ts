@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { makeTranslate, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { $nodesOfType } from 'lexical'
@@ -29,13 +29,13 @@ const saved: DraftSnapshot = {
 async function storedSession(draft: unknown) {
   const id = brandString<SessionId>(`draft-hub-${randomUUID()}`)
   const key = `dsh.conversation.${id}`
-  const previous = localStorage.getItem(key)
+  const previous = clientState.getItem(key)
   onTestFinished(() => {
-    if (previous === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, previous)
+    if (previous === null) clientState.removeItem(key)
+    else clientState.setItem(key, previous)
   })
   const raw = JSON.stringify({ draft, view: 'trajectory', viewRequest: null })
-  localStorage.setItem(key, raw)
+  clientState.setItem(key, raw)
   const ctx = new Context()
   const sessions = new TestSessions(async (operation) => { await operation() }, ctx)
   onTestFinished(async () => {
@@ -188,19 +188,19 @@ it('reuses one shell during synchronous catalog retention and restores its initi
   expect(first.draftSnapshot).toBe(initial)
   expect(reentered[0]?.draftSnapshot).toBe(first.draftSnapshot)
   expect(first.editor.getEditorState().read(() => $nodesOfType(ReferenceChipNode).length)).toBe(1)
-  expect(localStorage.getItem(b.key)).toBe(b.raw)
+  expect(clientState.getItem(b.key)).toBe(b.raw)
 })
 
 it('restores legacy text before a view and reuses the live draft on later shell lookups', async () => {
   const b = await fixture('/saved legacy\n🙂 中文')
   expect(b.shell.draftSnapshot).toEqual({ text: '/saved legacy\n🙂 中文', references: [] })
   expect(textReferences(b.shell)).toEqual([])
-  expect(localStorage.getItem(b.key)).toBe(b.raw)
+  expect(clientState.getItem(b.key)).toBe(b.raw)
   b.shell.setDraft('edited before mounting a view')
   expect(b.hub.shellFor(b.binding)).toBe(b.shell)
   expect(b.hub.for(b.binding.ctx)).toBe(b.shell)
   expect(b.shell.draftSnapshot).toEqual({ text: 'edited before mounting a view', references: [] })
-  expect(localStorage.getItem(b.key)).toBe(b.raw)
+  expect(clientState.getItem(b.key)).toBe(b.raw)
 })
 
 it('imports reference chips on the first Hub shell and preserves them without an explicit clear', async () => {

@@ -1,5 +1,6 @@
 /** Question-composer Session store behavior. */
 import { describe, expect, it, vi } from 'vitest'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { createQuestionDraftStore, type QuestionDraftProgress } from '../src/client/draft-store.ts'
 
 const FIRST: QuestionDraftProgress = {
@@ -10,11 +11,9 @@ const FIRST: QuestionDraftProgress = {
 describe('createQuestionDraftStore', () => {
   it('persists unfinished answers across Session store recreation', () => {
     const values = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => { values.set(key, value) },
-      removeItem: (key: string) => { values.delete(key) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => values.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { values.set(key, value) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { values.delete(key) })
     try {
       const first = createQuestionDraftStore().create('session-one')
       first.actions.replace('question:one', FIRST)
@@ -29,6 +28,7 @@ describe('createQuestionDraftStore', () => {
         .toEqual({ progressByRequest: {} })
     } finally {
       vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     }
   })
 

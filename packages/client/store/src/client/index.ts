@@ -13,6 +13,10 @@ import { freeze, produce } from 'immer'
 import type {
   ActionsDecl, BakedActions, ObservableSnapshot, StoreHandle, StoreInstance, StoreSpec,
 } from './contract.ts'
+import { clientState } from './client-state.ts'
+
+export { CLIENT_STATE_GLOBAL, CLIENT_STATE_MAX_CHARS, CLIENT_STATE_PATH, clientState } from './client-state.ts'
+export type { ClientState, ClientStateChange } from './client-state.ts'
 
 // Store contract types are ui-slots authority; re-exported beside the engine
 // so store consumers get one import path.
@@ -126,7 +130,7 @@ function rafBatch(notify: () => void): () => void {
  * frame-level skew, same nature as the object layer's microtask batching.
  *
  * @param init - initial state.
- * @param opts - flush mode and opt-in persistence (localStorage, keyed by name).
+ * @param opts - flush mode and opt-in persistence (Host-kept client state, keyed by name).
  * @returns the store.
  */
 export function createSnapshotStore<T>(
@@ -165,20 +169,16 @@ export function createSnapshotStore<T>(
 }
 
 /**
- * Whole-value JSON persistence to localStorage. Hand-rolled instead of the
+ * Whole-value JSON persistence to the Host-kept client state. Hand-rolled instead of the
  * zustand persist middleware: its write path spreads state into an object
  * (`partialize({ ...get() })`), exploding primitive state (a persisted string
  * draft becomes {0:'h',1:'e',...}) — not fixable via merge/deserialize options
- * because the corruption happens before serialization. Storage failures
- * (quota, private mode) only disable persistence, never break the store.
+ * because the corruption happens before serialization. A malformed saved value
+ * only skips rehydration, never breaks the store.
  */
 function attachPersistence<T>(api: StoreApi<T>, name: string): void {
-  // Non-browser runs (node e2e booting the client tree) have no localStorage:
-  // persistence silently disables — same contract as a storage failure, minus
-  // the per-store console noise a ReferenceError would produce.
-  if (typeof localStorage === 'undefined') return
   try {
-    const raw = localStorage.getItem(name)
+    const raw = clientState.getItem(name)
     if (raw !== null) {
       api.setState(devFreeze(JSON.parse(raw) as T), true)
     }
@@ -187,7 +187,7 @@ function attachPersistence<T>(api: StoreApi<T>, name: string): void {
   }
   api.subscribe((state) => {
     try {
-      localStorage.setItem(name, JSON.stringify(state))
+      clientState.setItem(name, JSON.stringify(state))
     } catch (error) {
       console.error(`snapshot store '${name}' persistence failed:`, error)
     }
@@ -216,7 +216,7 @@ export interface EngineStoreHandle<T, A extends ActionsDecl<T>> extends StoreHan
    *
    * Known boundary: the persist key is the storage identity, so multiple live
    * instances created under the same resolved key share (and cross-pollute)
-   * one localStorage entry. Instance uniqueness per key is the caller's
+   * one client-state entry. Instance uniqueness per key is the caller's
    * responsibility — production is safe because the framework caches one
    * instance per handle x scope key; tests wanting isolation use distinct
    * scope keys or persist-free declarations (multi-create freedom is a
@@ -265,13 +265,7 @@ export function defineStore<T, A extends ActionsDecl<T>>(
         subscribe: fn => store.subscribe(fn),
         store,
         clearPersisted: () => {
-          if (persistKey === undefined || typeof localStorage === 'undefined') return
-          try {
-            localStorage.removeItem(persistKey)
-          } catch (_storageUnavailable) {
-            // Storage failures (private mode, quota teardown races) only skip
-            // cleanup — the same non-fatal contract as attachPersistence.
-          }
+          if (persistKey !== undefined) clientState.removeItem(persistKey)
         },
       }
     },

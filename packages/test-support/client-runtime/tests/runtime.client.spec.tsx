@@ -13,7 +13,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { stubConfigForm } from '../src/config-form.ts'
 import { act, cleanup } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
-import { createSnapshotStore, defineStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore, defineStore } from '@deepseek-ai/dsh-client-store'
 import { createScope, type SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -518,15 +518,15 @@ describe('stores', () => {
 
     const doomed = runtime.storeOf('trt.chat', first)
     ;(doomed.actions['setNote'] as (note: string) => void)('buried')
-    expect(localStorage.getItem('trt.store.s1')).not.toBeNull()
+    expect(clientState.getItem('trt.store.s1')).not.toBeNull()
 
     await runtime.sessions.remove('s1')
-    expect(localStorage.getItem('trt.store.s1')).not.toBeNull()
+    expect(clientState.getItem('trt.store.s1')).not.toBeNull()
     expect(runtime.sessions.list.getSnapshot().ids).toEqual([])
     expect(runtime.sessions.binding('s1')?.session.getSnapshot().removed).toBe(true)
     expect(runtime.storeOf('trt.chat', first)).toBe(doomed)
     await act(async () => { reference.set(undefined); first.release(); await runtime.flush() })
-    expect(localStorage.getItem('trt.store.s1')).not.toBeNull()
+    expect(clientState.getItem('trt.store.s1')).not.toBeNull()
     expect(runtime.sessions.binding('s1')).toBeUndefined()
 
     await runtime.sessions.add({ id: 's1' })
@@ -640,12 +640,12 @@ describe('feature mount and disposal', () => {
     })
     const view = runtime.renderRoot()
     expect(view.container.textContent).toContain('p')
-    localStorage.setItem('trt.leftover', 'x')
+    clientState.setItem('trt.leftover', 'x')
 
     await runtime.dispose()
     expect(view.container.innerHTML).toBe('')
     expect(feature.fiber.uid).toBeNull()
-    expect(localStorage.getItem('trt.leftover')).toBeNull()
+    expect(clientState.getItem('trt.leftover')).toBeNull()
     await runtime.dispose() // idempotent
     await expect(runtime.dispose()).resolves.toBeUndefined()
   })

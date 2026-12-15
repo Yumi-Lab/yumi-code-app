@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page, Request } from 'playwright'
 import { expect, vi, type MockInstance } from 'vitest'
+import { CLIENT_STATE_GLOBAL } from '@deepseek-ai/dsh-client-store'
 import type { RegionRect } from '@deepseek-ai/dsh-client-web/src/window-drag/regions.ts'
 
 /** The built page under test; `pnpm run test:web` rebuilds it before running. */
@@ -233,37 +234,45 @@ export async function newEnglishPage(
 
 /**
  * Have a page start as a reader who dismissed the composer preset notice has
- * it, unless the origin already stores that fact. Seeded Sessions record no
+ * it, unless the Host already saved that fact. Seeded Sessions record no
  * agent preset, so their composer would otherwise carry the notice, which
  * covers part of the editor until the reader turns to it; a scenario about
  * the conversation alone clicks straight into the editor.
  * @param page - a page that has not navigated yet.
  */
 export async function startWithComposerPresetNoticeDismissed(page: Page): Promise<void> {
-  await page.addInitScript((key) => {
-    try {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, 'true')
-    } catch (_storageUnavailable) {
-      // Documents without storage access, such as about:blank, have no composer to show the notice in.
-    }
-  }, COMPOSER_PRESET_NOTICE_DISMISSED_KEY)
+  await startWithClientStateDefault(page, COMPOSER_PRESET_NOTICE_DISMISSED_KEY, 'true')
 }
 
 /**
  * Have a page start with the Session panel's docking turned off, as a reader
- * who hid the panel has it, unless the origin already stores a choice. At the
+ * who hid the panel has it, unless the Host already saved a choice. At the
  * lane's baseline width the panel otherwise docks and moves the transcript
  * aside, which a scenario about the conversation alone does not expect.
  * @param page - a page that has not navigated yet.
  */
 export async function startWithSessionPanelHidden(page: Page): Promise<void> {
-  await page.addInitScript((key) => {
-    try {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, 'false')
-    } catch (_storageUnavailable) {
-      // Documents without storage access, such as about:blank, have no panel to keep hidden.
-    }
-  }, SESSION_PANEL_DOCKING_KEY)
+  await startWithClientStateDefault(page, SESSION_PANEL_DOCKING_KEY, 'false')
+}
+
+/**
+ * Have every document the page loads start with one client state entry, unless
+ * the Host's snapshot already holds that key. The Host assigns its snapshot to
+ * the page global before any module runs; this init script runs earlier still
+ * and adds the default as the assignment lands.
+ * @param page - a page that has not navigated yet.
+ * @param key - client state key.
+ * @param value - value used when the Host saved none.
+ */
+export async function startWithClientStateDefault(page: Page, key: string, value: string): Promise<void> {
+  await page.addInitScript(([name, entry, fallback]) => {
+    let snapshot: Record<string, string> | undefined
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      get: () => snapshot,
+      set: (saved: Record<string, string>) => { snapshot = entry in saved ? saved : { ...saved, [entry]: fallback } },
+    })
+  }, [CLIENT_STATE_GLOBAL, key, value] as const)
 }
 
 /**
@@ -553,10 +562,10 @@ export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Prom
   await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
 }
 
-/** localStorage key of the Session panel's docking preference, which the header toggle flips. */
+/** Client state key of the Session panel's docking preference, which the header toggle flips. */
 export const SESSION_PANEL_DOCKING_KEY = 'dsh.sessionPanel.pinned'
 
-/** localStorage key recording that the composer preset notice was dismissed in this browser. */
+/** Client state key recording that the composer preset notice was dismissed. */
 export const COMPOSER_PRESET_NOTICE_DISMISSED_KEY = 'dsh.agent-preset.composer-notice-dismissed'
 
 /** The Session panel toggle in the Session header. */

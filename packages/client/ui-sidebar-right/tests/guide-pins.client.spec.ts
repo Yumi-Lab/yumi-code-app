@@ -2,9 +2,10 @@
 /** Guide card pins stay in memory per `kind:id` and ignore every Files card. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createGuidePins, guideEntryId } from '../src/client/tabs/guide/guide-pins.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const KEY = 'dsh.slot.manual-order.sidebar.right.tab.guide.list.v1'
-afterEach(() => { localStorage.clear() })
+afterEach(() => { clientState.clear() })
 
 describe('guide card pins', () => {
   it('identifies cards by kind and entry id, independent of the provider', () => {
@@ -18,7 +19,7 @@ describe('guide card pins', () => {
     expect(pins.unpinned.getSnapshot()).toBe(initial)
     pins.setPinned('terminal:shell', false)
     pins.setPinned('browser:page', false)
-    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(clientState.getItem(KEY)).toBeNull()
     expect(createGuidePins().unpinned.getSnapshot()).toEqual([])
     pins.setPinned('terminal:shell', true)
     expect(pins.unpinned.getSnapshot()).toEqual(['browser:page'])
@@ -45,7 +46,7 @@ describe('guide card pins', () => {
   })
 
   it('ignores a legacy stored list instead of restoring it', () => {
-    localStorage.setItem(KEY, JSON.stringify({ unpinned: ['terminal:shell'] }))
+    clientState.setItem(KEY, JSON.stringify({ unpinned: ['terminal:shell'] }))
     const pins = createGuidePins()
     const snapshot = pins.unpinned.getSnapshot()
     expect(snapshot).toEqual([])

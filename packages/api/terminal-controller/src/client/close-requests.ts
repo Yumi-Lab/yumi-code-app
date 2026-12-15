@@ -1,6 +1,7 @@
 /** Unfinished close requests survive reload independently of the removed sidebar tabs. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WebTerminalId } from '../types.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 /** An explicit cleanup request; no process or open-tab metadata is mirrored here. */
 export interface TerminalCloseRequest {
@@ -17,9 +18,8 @@ export class TerminalCloseRequests {
 
   constructor() {
     try {
-      if (typeof localStorage === 'undefined') return
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index)
+      for (let index = 0; index < clientState.length; index++) {
+        const key = clientState.key(index)
         if (key?.startsWith(PREFIX)) this.load(key)
       }
     } catch (error) { console.error('Terminal cleanup recovery failed:', error) }
@@ -38,7 +38,7 @@ export class TerminalCloseRequests {
   save(request: TerminalCloseRequest): void {
     this.requests.set(request.id, request)
     try {
-      if (typeof localStorage !== 'undefined') localStorage.setItem(PREFIX + request.id, JSON.stringify(request))
+      clientState.setItem(PREFIX + request.id, JSON.stringify(request))
     } catch (error) { console.error('Terminal cleanup persistence failed:', error) }
   }
 
@@ -49,13 +49,13 @@ export class TerminalCloseRequests {
   remove(id: WebTerminalId): void {
     this.requests.delete(id)
     try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(PREFIX + id)
+      clientState.removeItem(PREFIX + id)
     } catch (error) { console.error('Terminal cleanup persistence failed:', error) }
   }
 
   private load(key: string): void {
     try {
-      const raw = localStorage.getItem(key)
+      const raw = clientState.getItem(key)
       if (raw === null) return
       const parsed: unknown = JSON.parse(raw)
       if (!isRequest(parsed) || key !== PREFIX + parsed.id) throw new Error('Invalid terminal cleanup request')

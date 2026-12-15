@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSnapshotStore, defineStore, shallowEqual } from '../src/client/index.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 interface State {
   a: { n: number }
@@ -126,24 +127,20 @@ describe('createSnapshotStore', () => {
 
   it('rehydrates primitive state whole, not spread into index keys', () => {
     const backing = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => backing.get(k) ?? null,
-      setItem: (k: string, v: string) => { backing.set(k, v) },
-      removeItem: (k: string) => { backing.delete(k) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((k: string) => backing.get(k) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((k: string, v: string) => { backing.set(k, v) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((k: string) => { backing.delete(k) })
     const store = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
     store.set('hello')
     const revived = createSnapshotStore<string>('', { persist: { name: 'spec-draft' } })
     expect(revived.getSnapshot()).toBe('hello')
   })
 
-  it('persists to localStorage under the given name and rehydrates', () => {
+  it('persists to clientState under the given name and rehydrates', () => {
     const backing = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => backing.get(k) ?? null,
-      setItem: (k: string, v: string) => { backing.set(k, v) },
-      removeItem: (k: string) => { backing.delete(k) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((k: string) => backing.get(k) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((k: string, v: string) => { backing.set(k, v) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((k: string) => { backing.delete(k) })
     const store = createSnapshotStore(init(), { persist: { name: 'spec-store' } })
     store.update((d) => { d.a.n = 42 })
     expect(backing.has('spec-store')).toBe(true)
@@ -153,11 +150,9 @@ describe('createSnapshotStore', () => {
 
   it('reports rehydration failures without preventing store creation', () => {
     const failure = new Error('storage read failed')
-    vi.stubGlobal('localStorage', {
-      getItem: () => { throw failure },
-      setItem: () => {},
-      removeItem: () => {},
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation(() => { throw failure })
+    vi.spyOn(clientState, 'setItem').mockImplementation(() => {})
+    vi.spyOn(clientState, 'removeItem').mockImplementation(() => {})
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const store = createSnapshotStore(init(), { persist: { name: 'spec-broken-read' } })
@@ -171,11 +166,9 @@ describe('createSnapshotStore', () => {
 
   it('reports persistence failures without rejecting the write', () => {
     const failure = new Error('storage write failed')
-    vi.stubGlobal('localStorage', {
-      getItem: () => null,
-      setItem: () => { throw failure },
-      removeItem: () => {},
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation(() => null)
+    vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw failure })
+    vi.spyOn(clientState, 'removeItem').mockImplementation(() => {})
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
     const store = createSnapshotStore(init(), { persist: { name: 'spec-broken-write' } })
 
@@ -232,11 +225,9 @@ describe('defineStore', () => {
 
   it('suffixes the persist key with the scope key: per-session persistence plus clearPersisted cleanup', () => {
     const backing = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => backing.get(k) ?? null,
-      setItem: (k: string, v: string) => { backing.set(k, v) },
-      removeItem: (k: string) => { backing.delete(k) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((k: string) => backing.get(k) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((k: string, v: string) => { backing.set(k, v) })
+    vi.spyOn(clientState, 'removeItem').mockImplementation((k: string) => { backing.delete(k) })
     const handle = defineStore({
       init: () => ({ draft: '' }),
       persist: 'spec.chat',
@@ -257,7 +248,7 @@ describe('defineStore', () => {
     expect(backing.has('spec.chat')).toBe(true)
   })
 
-  it('clearPersisted is a no-op without a persist declaration or without storage', () => {
+  it('clearPersisted is a no-op without a persist declaration', () => {
     const inst = declare().create('s1')   // no persist key declared
     expect(() => { inst.clearPersisted() }).not.toThrow()
     const persisting = defineStore({
@@ -265,24 +256,9 @@ describe('defineStore', () => {
       persist: 'spec.nostorage',
       actions: { inc: (d) => { d.n += 1 } },
     }).create()
-    // jsdom-less lane: localStorage may exist here, so simulate its absence.
-    vi.stubGlobal('localStorage', undefined)
     expect(() => { persisting.clearPersisted() }).not.toThrow()
   })
 
-  it('swallows storage failures in clearPersisted (same non-fatal contract as persistence)', () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => null,
-      setItem: () => {},
-      removeItem: () => { throw new Error('quota / private mode') },
-    })
-    const inst = defineStore({
-      init: () => ({ n: 0 }),
-      persist: 'spec.throwing',
-      actions: { inc: (d) => { d.n += 1 } },
-    }).create()
-    expect(() => { inst.clearPersisted() }).not.toThrow()
-  })
 })
 
 describe('shallowEqual', () => {

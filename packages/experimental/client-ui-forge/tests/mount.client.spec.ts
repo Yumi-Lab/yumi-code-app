@@ -65,6 +65,7 @@ import type {
 import { entry, listState, ready, snapshot, unserved } from './client-fixtures.client.ts'
 import { description, reviewed } from './review-fixtures.client.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const REMOTE: TypertRemoteContribution = { package: '@deepseek-ai/dsh-experimental-client-ui-forge', descriptors: [] }
 const S1 = brandString<SessionId>('s1')
@@ -75,7 +76,7 @@ const CHANGE: ForgeChangeRequestDiff = { headSha: 'a'.repeat(40), files: [], loc
 const COMMITS: ForgeCommitList = { headSha: 'a'.repeat(40), commits: [], truncated: false }
 
 afterEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.restoreAllMocks()
   Reflect.deleteProperty(navigator, 'clipboard')
 })
@@ -1187,7 +1188,7 @@ describe('mountForgePanel worktree actions', () => {
   })
 
   it('starts with the prefix when browser storage holds anything but false', async () => {
-    localStorage.setItem('dsh.forge.worktreeNamePrefixed', '"false"')
+    clientState.setItem('dsh.forge.worktreeNamePrefixed', '"false"')
     const f = await fixture()
     expect(f.worktree(S1).prefixChoice.get()).toBe(true)
     await f.dispose()
@@ -1301,7 +1302,7 @@ describe('mountForgePanel changes view', () => {
     try {
       const lifetime = new AbortController()
       lifetime.abort()
-      vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
+      vi.spyOn(clientState, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
       expect(f.changes(S1).reviewQueue({ id: 'closed', signal: lifetime.signal }).getSnapshot().comments).toEqual([])
       expect(f.notice()).toMatchObject({ key: 'review.saveFailed' })
     } finally { await f.dispose() }
@@ -2111,7 +2112,7 @@ describe('mountForgePanel review page changes view', () => {
     const f = await changesView()
     const lifetime = new AbortController()
     lifetime.abort()
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
+    vi.spyOn(clientState, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
     expect(f.view.reviewQueue({ id: `review:${url}`, signal: lifetime.signal }).getSnapshot().records).toEqual([])
     expect(f.notice()).toMatchObject({ key: 'review.saveFailed', tone: 'failure' })
     await f.dispose()
@@ -2121,7 +2122,7 @@ describe('mountForgePanel review page changes view', () => {
     const f = await changesView()
     const lifetime = new AbortController()
     f.view.reviewQueue({ id: `review:${url}`, signal: lifetime.signal })
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
+    vi.spyOn(clientState, 'removeItem').mockImplementationOnce(() => { throw new Error('storage denied') })
     expect(f.notice()).toBeNull()
     lifetime.abort()
     expect(f.notice()).toMatchObject({ key: 'review.saveFailed', tone: 'failure' })

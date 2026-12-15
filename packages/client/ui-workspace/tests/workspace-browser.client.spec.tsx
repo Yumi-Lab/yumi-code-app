@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,7 +30,7 @@ const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({
 afterEach(cleanup)
 const scrollIntoView = vi.fn()
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
   createWorkspaceViewStore().create().actions.setOrderBy('manual', {})
   Element.prototype.scrollIntoView = scrollIntoView
   scrollIntoView.mockClear()
@@ -213,7 +213,7 @@ describe('WorkspaceBrowser', () => {
   })
 
   it.each(['workspace', 'flat', 'ungrouped'] as const)('keeps %s recency independent of arrival order and saved manual positions', (mode) => {
-    localStorage.clear()
+    clientState.clear()
     const preferences = createWorkspaceViewStore().create()
     preferences.actions.setGroupBy(mode === 'flat' ? 'flat' : 'workspace')
     const account = mode === 'ungrouped' ? UNGROUPED_KEY : 'alpha'
@@ -222,7 +222,7 @@ describe('WorkspaceBrowser', () => {
     preferences.actions.setSessionOrder(FLAT_SESSION_ORDER_KEY, ['older', 'newer'], {})
     preferences.actions.setGroupExpanded(account, true)
     preferences.actions.setGroupExpanded(UNGROUPED_KEY, true)
-    localStorage.setItem('dsh.workspace.view.v5', JSON.stringify({ ...preferences.getSnapshot(), orderBy: 'updated' }))
+    clientState.setItem('dsh.workspace.view.v5', JSON.stringify({ ...preferences.getSnapshot(), orderBy: 'updated' }))
     const b = mount({
       useSessions: hook(sessionState([summary('newer', 100)])),
       useWorkspaces: hook(workspaceState(mode === 'ungrouped' ? [] : [workspace(account, ['older', 'newer'])])),
@@ -251,7 +251,7 @@ describe('WorkspaceBrowser', () => {
   })
 
   it.each(['workspace', 'flat', 'ungrouped'] as const)('starts Manual from the current %s order and forgets discarded layouts', (mode) => {
-    localStorage.clear()
+    clientState.clear()
     const preferences = createWorkspaceViewStore().create()
     preferences.actions.setGroupBy(mode === 'flat' ? 'flat' : 'workspace')
     const account = mode === 'flat' ? FLAT_SESSION_ORDER_KEY : mode === 'ungrouped' ? UNGROUPED_KEY : 'alpha'
@@ -290,7 +290,7 @@ describe('WorkspaceBrowser', () => {
   })
 
   it.each(['workspace', 'flat'] as const)('keeps the provisional blank first and time ties stable in %s recency', (groupBy) => {
-    localStorage.clear()
+    clientState.clear()
     const preferences = createWorkspaceViewStore().create()
     preferences.actions.setGroupBy(groupBy)
     preferences.actions.setGroupExpanded('alpha', true)
@@ -360,11 +360,11 @@ describe('WorkspaceBrowser', () => {
   it.each(['workspace', 'flat', 'ungrouped'] as const)('%s Session hover card shows the Session directory with home as ~', (mode) => {
     vi.useFakeTimers()
     try {
-      localStorage.clear()
+      clientState.clear()
       const preferences = createWorkspaceViewStore().create()
       preferences.actions.setGroupBy(mode === 'flat' ? 'flat' : 'workspace')
       preferences.actions.setGroupExpanded(mode === 'ungrouped' ? UNGROUPED_KEY : 'alpha', true)
-      localStorage.setItem('dsh.workspace.view.v5', JSON.stringify(preferences.getSnapshot()))
+      clientState.setItem('dsh.workspace.view.v5', JSON.stringify(preferences.getSnapshot()))
       mount({
         useSessions: hook(sessionState([summary('located', 1, { cwd: '/home/u/Documents/project' })])),
         useWorkspaces: hook(workspaceState(mode === 'ungrouped' ? [] : [workspace('alpha', ['located'])])),
@@ -475,8 +475,8 @@ describe('WorkspaceBrowser', () => {
   })
 
   it('drops the obsolete timestamp ledger from persisted viewing state', async () => {
-    localStorage.clear()
-    localStorage.setItem('dsh.workspace.view.v5', JSON.stringify({
+    clientState.clear()
+    clientState.setItem('dsh.workspace.view.v5', JSON.stringify({
       groupBy: 'workspace',
       orderBy: 'manual',
       groupExpansion: {},
@@ -485,16 +485,16 @@ describe('WorkspaceBrowser', () => {
     }))
     mount()
     await waitFor(() => {
-      const persisted = JSON.parse(localStorage.getItem('dsh.workspace.view.v5') ?? '{}') as Record<string, unknown>
+      const persisted = JSON.parse(clientState.getItem('dsh.workspace.view.v5') ?? '{}') as Record<string, unknown>
       expect(persisted).not.toHaveProperty('sessionUpdatedAtByAccount')
     })
   })
 
   it('hides archived Sessions when a persisted v5 view has no archived filter', () => {
     const key = 'dsh.workspace.view.v5'
-    const previous = localStorage.getItem(key)
+    const previous = clientState.getItem(key)
     try {
-      localStorage.setItem(key, JSON.stringify({
+      clientState.setItem(key, JSON.stringify({
         groupBy: 'workspace', orderBy: 'manual', groupExpansion: { alpha: true }, sessionOrderByAccount: {},
       }))
       const b = mount({
@@ -510,8 +510,8 @@ describe('WorkspaceBrowser', () => {
       expect(screen.getByText('gone')).toBeTruthy()
     } finally {
       cleanup()
-      if (previous === null) localStorage.removeItem(key)
-      else localStorage.setItem(key, previous)
+      if (previous === null) clientState.removeItem(key)
+      else clientState.setItem(key, previous)
     }
   })
 
@@ -1445,7 +1445,7 @@ describe('WorkspaceBrowser', () => {
   })
 
   it.each(['workspace', 'flat', 'ungrouped'] as const)('keeps a new blank first across %s mode switches and enables drag after the first prompt', (mode) => {
-    localStorage.clear()
+    clientState.clear()
     const preferences = createWorkspaceViewStore().create()
     preferences.actions.setGroupBy(mode === 'flat' ? 'flat' : 'workspace')
     const account = mode === 'flat' ? FLAT_SESSION_ORDER_KEY : mode === 'ungrouped' ? UNGROUPED_KEY : 'alpha'

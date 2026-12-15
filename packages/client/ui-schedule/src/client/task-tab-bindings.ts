@@ -20,6 +20,7 @@
  */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 /** The Sidebar fields that identify one task tab page across a reload. */
 export interface TaskTabPage {
@@ -184,10 +185,9 @@ export class TaskTabBindings {
   private document(sessionId: SessionId): Map<string, StoredEntry> {
     const cached = this.memory.get(sessionId)
     if (cached !== undefined) return cached
-    if (typeof localStorage === 'undefined') return new Map()
     let raw: string | null
     try {
-      raw = localStorage.getItem(PREFIX + sessionId)
+      raw = clientState.getItem(PREFIX + sessionId)
     } catch (_storageUnavailable) {
       return new Map()
     }
@@ -211,11 +211,10 @@ export class TaskTabBindings {
       ? entries
       : new Map([...entries].filter(([tabId]) => live.includes(tabId)))
     this.memory.set(sessionId, kept)
-    if (typeof localStorage === 'undefined') return
     try {
       const key = PREFIX + sessionId
-      if (kept.size === 0) localStorage.removeItem(key)
-      else localStorage.setItem(key, JSON.stringify(Object.fromEntries(kept)))
+      if (kept.size === 0) clientState.removeItem(key)
+      else clientState.setItem(key, JSON.stringify(Object.fromEntries(kept)))
     } catch (error) {
       console.error('Task tab binding persistence failed:', error)
     }

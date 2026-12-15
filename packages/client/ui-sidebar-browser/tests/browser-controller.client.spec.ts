@@ -6,7 +6,7 @@ import { createBrowserStore } from '../src/client/browser/store.ts'
 import { createIframePage } from '../src/client/pages.ts'
 import type { BrowserPageFactory, BrowserPageOptions } from '../src/client/browser/BrowserPage.ts'
 import { browserAddressCheckpoint } from '../src/client/browser/BrowserPersistence.ts'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { emptyBrowserFrame, type BrowserFrameState } from '../src/client/browser/BrowserFrame.ts'
 
 const TAB = 'tab' as TabId
@@ -49,7 +49,7 @@ afterEach(async () => {
   for (const controller of lifetimes) controller.abort()
   lifetimes.clear()
   for (const host of hosts.splice(0)) host.remove()
-  localStorage.clear()
+  clientState.clear()
   vi.restoreAllMocks()
 })
 

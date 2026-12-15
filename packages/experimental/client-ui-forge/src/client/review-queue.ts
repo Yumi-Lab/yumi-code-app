@@ -6,6 +6,7 @@
 import { z } from 'zod'
 import type { ForgeReviewRequest } from '@deepseek-ai/dsh-experimental-forge/types'
 import type { ReviewSelection, ReviewSource } from './review.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const line = z.object({ path: z.string(), side: z.enum(['L', 'R']), startLine: z.number().int().positive(), endLine: z.number().int().positive(), body: z.string() })
 const commits = z.object({ from: z.string(), to: z.string() }).nullable().default(null)
@@ -82,7 +83,7 @@ export class ReviewQueue {
   /** @param key - browser storage key including Session and tab identity. */
   constructor(private readonly key: string) {
     try {
-      const raw = localStorage.getItem(key)
+      const raw = clientState.getItem(key)
       if (raw !== null) this.state = { ...saved.parse(JSON.parse(raw)), error: null }
     } catch (_error) {
       this.state = { ...EMPTY_REVIEW, error: 'load' }
@@ -103,7 +104,7 @@ export class ReviewQueue {
     this.emit()
     this.listeners.clear()
     try {
-      localStorage.removeItem(this.key)
+      clientState.removeItem(this.key)
     } catch (_error) {
       return false
     }
@@ -262,7 +263,7 @@ export class ReviewQueue {
     if (this.closed || this.state.error === 'load') return false
     try {
       const { error: _error, ...value } = state
-      localStorage.setItem(this.key, JSON.stringify(value))
+      clientState.setItem(this.key, JSON.stringify(value))
     } catch (_error) {
       this.state = { ...this.state, error: 'save' }
       this.emit()

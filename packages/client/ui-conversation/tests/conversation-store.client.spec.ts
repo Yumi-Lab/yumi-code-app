@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { DraftSnapshot } from '../src/client/contract/draft-editor.ts'
@@ -9,7 +10,7 @@ import {
 const KEY = 'dsh.conversation'
 
 beforeEach(() => {
-  localStorage.clear()
+  clientState.clear()
 })
 
 afterEach(() => {
@@ -40,7 +41,7 @@ describe('createConversationStore', () => {
   })
 
   it('drops a restored View request whose focus has no kind tag', () => {
-    localStorage.setItem(`${KEY}.legacy`, JSON.stringify({
+    clientState.setItem(`${KEY}.legacy`, JSON.stringify({
       draft: '', view: 'trajectory', viewRequest: { view: 'trajectory', focus: 'call-1' },
     }))
     const legacy = createConversationStore().create('legacy')
@@ -56,8 +57,8 @@ describe('createConversationStore', () => {
     const first = createConversationStore().create('sess-1')
     first.actions.setDraft('draft for one')
     first.actions.setView('chat')
-    expect(localStorage.getItem(`${KEY}.sess-1`)).not.toBeNull()
-    expect(localStorage.getItem(`${KEY}.sess-2`)).toBeNull()
+    expect(clientState.getItem(`${KEY}.sess-1`)).not.toBeNull()
+    expect(clientState.getItem(`${KEY}.sess-2`)).toBeNull()
 
     const restored = createConversationStore().create('sess-1')
     expect(restored.store.getSnapshot()).toMatchObject({
@@ -66,7 +67,7 @@ describe('createConversationStore', () => {
     })
 
     first.clearPersisted()
-    expect(localStorage.getItem(`${KEY}.sess-1`)).toBeNull()
+    expect(clientState.getItem(`${KEY}.sess-1`)).toBeNull()
   })
 
   it('creates independent live instances', () => {
@@ -83,7 +84,7 @@ describe('createConversationStore', () => {
     store.actions.setView('trajectory')
     expect(readConversationViewPreference(sessionId)).toBe('trajectory')
 
-    localStorage.setItem(`${KEY}.${sessionId}`, '{invalid')
+    clientState.setItem(`${KEY}.${sessionId}`, '{invalid')
     expect(readConversationViewPreference(sessionId)).toBeNull()
   })
 
@@ -100,7 +101,7 @@ describe('createConversationStore', () => {
     store.actions.setDraft(draft)
     store.actions.setView('trajectory')
 
-    expect(JSON.parse(localStorage.getItem(`${KEY}.${sessionId}`)!)).toEqual({
+    expect(JSON.parse(clientState.getItem(`${KEY}.${sessionId}`)!)).toEqual({
       draft, view: 'trajectory', viewRequest: null,
     })
     expect(readConversationDraft(sessionId)).toEqual(draft)
@@ -116,17 +117,17 @@ describe('createConversationStore', () => {
   it('reads a legacy draft without rewriting the saved record', () => {
     const sessionId = 'legacy' as SessionId
     const raw = JSON.stringify({ draft: '🙂 draft\nsecond line', view: 'chat' })
-    localStorage.setItem(`${KEY}.${sessionId}`, raw)
+    clientState.setItem(`${KEY}.${sessionId}`, raw)
     expect(readConversationDraft(sessionId)).toEqual({ text: '🙂 draft\nsecond line', references: [] })
-    expect(localStorage.getItem(`${KEY}.${sessionId}`)).toBe(raw)
+    expect(clientState.getItem(`${KEY}.${sessionId}`)).toBe(raw)
   })
 
   it.each(['null', '42', '"text"', '[]', '{}', '{invalid'])('ignores unusable saved records: %s', (raw) => {
     const sessionId = 'invalid-record' as SessionId
-    localStorage.setItem(`${KEY}.${sessionId}`, raw)
+    clientState.setItem(`${KEY}.${sessionId}`, raw)
     expect(readConversationDraft(sessionId)).toEqual({ text: '', references: [] })
     expect(readConversationViewPreference(sessionId)).toBeNull()
-    expect(localStorage.getItem(`${KEY}.${sessionId}`)).toBe(raw)
+    expect(clientState.getItem(`${KEY}.${sessionId}`)).toBe(raw)
   })
 
   it.each([
@@ -138,14 +139,14 @@ describe('createConversationStore', () => {
     }] },
   ])('ignores an invalid saved draft while retaining a usable View: %j', (draft) => {
     const sessionId = 'invalid-draft' as SessionId
-    localStorage.setItem(`${KEY}.${sessionId}`, JSON.stringify({ draft, view: 'chat' }))
+    clientState.setItem(`${KEY}.${sessionId}`, JSON.stringify({ draft, view: 'chat' }))
     expect(readConversationDraft(sessionId)).toEqual({ text: '', references: [] })
     expect(readConversationViewPreference(sessionId)).toBe('chat')
   })
 
   it.each([{}, { view: null }, { view: 7 }])('reads a draft independently of an unusable View: %j', (view) => {
     const sessionId = 'invalid-view' as SessionId
-    localStorage.setItem(`${KEY}.${sessionId}`, JSON.stringify({ draft: 'saved', ...view }))
+    clientState.setItem(`${KEY}.${sessionId}`, JSON.stringify({ draft: 'saved', ...view }))
     expect(readConversationDraft(sessionId)).toEqual({ text: 'saved', references: [] })
     expect(readConversationViewPreference(sessionId)).toBeNull()
   })
@@ -156,17 +157,8 @@ describe('createConversationStore', () => {
     expect(readConversationViewPreference(sessionId)).toBeNull()
   })
 
-  it('returns empty preferences when browser storage is absent', () => {
-    vi.stubGlobal('localStorage', undefined)
-    try {
-      const sessionId = 'unavailable' as SessionId
-      expect(readConversationDraft(sessionId)).toEqual({ text: '', references: [] })
-      expect(readConversationViewPreference(sessionId)).toBeNull()
-    } finally { vi.unstubAllGlobals() }
-  })
-
   it('returns empty preferences when browser storage denies access', () => {
-    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    const read = vi.spyOn(clientState, 'getItem').mockImplementation(() => {
       throw new DOMException('Storage access denied', 'SecurityError')
     })
     try {

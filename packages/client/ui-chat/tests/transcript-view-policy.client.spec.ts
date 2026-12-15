@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ChatSettings } from '../src/chat-settings.ts'
 import { TranscriptViewPolicy } from '../src/client/transcript-view.ts'
@@ -8,10 +9,10 @@ afterEach(() => { vi.restoreAllMocks() })
 
 describe('TranscriptViewPolicy', () => {
   it('defaults to completion and persists explicit timing without reading or writing browser storage', () => {
-    const storageReads = vi.spyOn(Storage.prototype, 'getItem').mockReturnValue('"next-input"')
-    const storageWrites = vi.spyOn(Storage.prototype, 'setItem')
-    const storageRemovals = vi.spyOn(Storage.prototype, 'removeItem')
-    const storageClears = vi.spyOn(Storage.prototype, 'clear')
+    const storageReads = vi.spyOn(clientState, 'getItem').mockReturnValue('"next-input"')
+    const storageWrites = vi.spyOn(clientState, 'setItem')
+    const storageRemovals = vi.spyOn(clientState, 'removeItem')
+    const storageClears = vi.spyOn(clientState, 'clear')
     const host = stubConfigForm<ChatSettings>()
     const policy = new TranscriptViewPolicy(host.scope)
     const modeChanged = vi.fn()

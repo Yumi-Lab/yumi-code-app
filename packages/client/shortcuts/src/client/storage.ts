@@ -1,32 +1,29 @@
-/** Explicit browser and Desktop preference adapters; Desktop never falls back to browser storage. */
+/** Explicit browser and Desktop preference adapters; Desktop never falls back to the Host-kept client state. */
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { ShortcutPersistence } from '../protocol.ts'
 import type { DesktopShortcutsApi, ShortcutConfigSnapshot, ShortcutDefinition, ShortcutPlatform } from '../protocol.ts'
 
-/** Browser-profile and origin-local preference key. */
+/** Client-state key of the Web shortcut preferences. */
 export const SHORTCUT_STORAGE_KEY = 'dsh.keybindings.v1'
 
 /**
- * Connect localStorage and same-origin external updates to the shared transaction coordinator.
- * @param window - owning browser window.
+ * Connect the Host-kept client state to the shared transaction coordinator.
+ * @param _window - owning browser window; the client state raises no cross-page events.
  * @param platform - visiting device platform.
  * @param publish - accepts complete configuration snapshots.
  * @returns adapter and lifecycle disposal.
  */
-export function webShortcutStorage(window: Window, platform: ShortcutPlatform,
+export function webShortcutStorage(_window: Window, platform: ShortcutPlatform,
   publish: (snapshot: ShortcutConfigSnapshot) => void): DesktopShortcutsApi & { dispose(): void } {
   const persistence = new ShortcutPersistence({
-    read: () => window.localStorage.getItem(SHORTCUT_STORAGE_KEY),
-    write: (raw) => { window.localStorage.setItem(SHORTCUT_STORAGE_KEY, raw) },
+    read: () => clientState.getItem(SHORTCUT_STORAGE_KEY),
+    write: (raw) => { clientState.setItem(SHORTCUT_STORAGE_KEY, raw) },
   }, 'web', platform, true, publish)
-  const changed = (event: StorageEvent): void => {
-    if (event.key === null || event.key === SHORTCUT_STORAGE_KEY) void persistence.readCurrent()
-  }
-  window.addEventListener('storage', changed)
   return {
     get: (definitions: readonly ShortcutDefinition[]) => { persistence.setDefinitions(definitions); return persistence.readCurrent() },
     edit: (edit, revision) => persistence.edit(edit, revision),
     subscribe: () => () => {}, recording: async () => {},
-    dispose: () => { window.removeEventListener('storage', changed); persistence.dispose() },
+    dispose: () => { persistence.dispose() },
   }
 }
 

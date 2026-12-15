@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import ShortcutsService from '../../shortcuts/src/client/index.ts'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import { stubConfigForm, syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,7 +40,7 @@ afterEach(async () => {
     restoreAttribute(document.body, 'data-ds-dark-theme', originalDarkTheme)
     document.head.querySelectorAll('meta[name="theme-color"]').forEach((node) => { node.remove() })
     document.head.append(...originalThemeMetadata)
-    localStorage.clear()
+    clientState.clear()
     vi.unstubAllGlobals()
   }
 })
@@ -150,13 +150,13 @@ describe('ui-layout client apply', () => {
   })
 
   it('restores saved widths, saves width changes, and stops saving on dispose', async () => {
-    localStorage.setItem(LAYOUT_WIDTHS_STORAGE_KEY, JSON.stringify({ sidebar: 360, rightbar: 700 }))
+    clientState.setItem(LAYOUT_WIDTHS_STORAGE_KEY, JSON.stringify({ sidebar: 360, rightbar: 700 }))
     const { ctx, slots } = await bench()
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     const instance = (slots.entries('root')[0]!.store as ReturnType<typeof createLayoutStore>).create()
     expect(instance.getSnapshot().layoutInfo).toMatchObject({ sidebar: 360, rightbar: 700 })
-    const saved = (): unknown => JSON.parse(localStorage.getItem(LAYOUT_WIDTHS_STORAGE_KEY) ?? 'null')
+    const saved = (): unknown => JSON.parse(clientState.getItem(LAYOUT_WIDTHS_STORAGE_KEY) ?? 'null')
     instance.actions.setRightbar(820)
     expect(saved()).toEqual({ sidebar: 360, rightbar: 820 })
     const layout = ctx.get('layout') as LayoutController

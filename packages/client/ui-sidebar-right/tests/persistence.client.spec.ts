@@ -6,16 +6,15 @@ import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { createSidebarRightStore } from '../src/client/stores.ts'
 import { createSidebarRightController } from '../src/client/service.ts'
 import { SidebarRightTabRegistry } from '../src/client/tab-registry.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 function storage() {
   const values = new Map<string, string>()
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value) },
-    removeItem: (key: string) => { values.delete(key) },
-  })
+  vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => values.get(key) ?? null)
+  vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { values.set(key, value) })
+  vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { values.delete(key) })
   return values
 }
 
@@ -118,7 +117,7 @@ it('starts from an empty layout when stored JSON is corrupt and keeps working wh
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const instance = createSidebarRightStore(seed).create(sessionId)
   expect(instance.getSnapshot()).toEqual({ bySession: {} })
-  vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage full') })
+  vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('Storage full') })
   instance.actions.setExpanded(sessionId, true)
   expect(instance.getSnapshot().bySession[sessionId]!.layout.expanded).toBe(true)
 })

@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { StatsView } from '../src/client/StatsView.tsx'
 import { COLUMNS, turnRows } from '../src/client/StatsTable.tsx'
@@ -456,15 +456,15 @@ describe('empty state and footer', () => {
 
 describe('remembered footer choices', () => {
   it('rehydrates the stored choices and writes each change back', () => {
-    localStorage.setItem('dsh.stats.preferences', JSON.stringify({ showTotals: true, contextMode: 'cumulative' }))
+    clientState.setItem('dsh.stats.preferences', JSON.stringify({ showTotals: true, contextMode: 'cumulative' }))
     const stored = createStatsPreferences()
     // Seeded only with the keys the earlier version stored; absent ones keep their shipped default.
     expect(stored.getSnapshot()).toMatchObject({ showTotals: true, contextMode: 'cumulative' })
     stored.set({ ...stored.getSnapshot(), showEvents: true })
-    expect(JSON.parse(localStorage.getItem('dsh.stats.preferences') ?? '{}')).toMatchObject({
+    expect(JSON.parse(clientState.getItem('dsh.stats.preferences') ?? '{}')).toMatchObject({
       showTotals: true, showEvents: true, contextMode: 'cumulative',
     })
-    localStorage.removeItem('dsh.stats.preferences')
+    clientState.removeItem('dsh.stats.preferences')
   })
 
   /** Two turns so the totals row and the fold controls both have content. */

@@ -10,9 +10,10 @@ import { ShortcutRegistry } from '../src/client/registry.ts'
 import type { ShortcutFixedCommand, ShortcutFixedInput } from '../src/client/types.ts'
 import type { ShortcutCommandId } from '../src/protocol.ts'
 import type { ShortcutsConfig } from '../src/types.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 let dispose: (() => void) | undefined
-afterEach(() => { dispose?.(); document.body.replaceChildren(); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear() })
+afterEach(() => { dispose?.(); document.body.replaceChildren(); vi.restoreAllMocks(); vi.useRealTimers(); clientState.clear() })
 const press = (target: EventTarget, extra: KeyboardEventInit = {}) => {
   const event = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, ...extra })
   target.dispatchEvent(event)

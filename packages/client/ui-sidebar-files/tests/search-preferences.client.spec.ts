@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The workspace search preferences kept in browser storage, read back without trusting what storage holds. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createSearchPreferenceBook, SEARCH_PREFERENCES_KEY, workspaceKey } from '../src/client/search-preferences.ts'
 import { defaultSearchPreferences } from '../src/client/search-rules.ts'
 
@@ -9,10 +9,10 @@ import { defaultSearchPreferences } from '../src/client/search-rules.ts'
 function persisted() {
   return createSearchPreferenceBook(createSnapshotStore<unknown>({}, { persist: { name: SEARCH_PREFERENCES_KEY } }))
 }
-const stored = (): unknown => JSON.parse(localStorage.getItem(SEARCH_PREFERENCES_KEY) ?? 'null')
+const stored = (): unknown => JSON.parse(clientState.getItem(SEARCH_PREFERENCES_KEY) ?? 'null')
 
 afterEach(() => {
-  localStorage.clear()
+  clientState.clear()
   vi.restoreAllMocks()
 })
 
@@ -61,7 +61,7 @@ describe('createSearchPreferenceBook', () => {
     persisted().update('/work/app', { showHidden: true })
     expect(stored()).toEqual({ '/work/app': { showHidden: true } })
     // An entry another build stored without rules reads the default list of this build.
-    localStorage.setItem(SEARCH_PREFERENCES_KEY, JSON.stringify({ '/work/app': { showHidden: true, respectGitignore: false } }))
+    clientState.setItem(SEARCH_PREFERENCES_KEY, JSON.stringify({ '/work/app': { showHidden: true, respectGitignore: false } }))
     expect(persisted().source('/work/app').getSnapshot()).toEqual({ ...defaultSearchPreferences(), showHidden: true, respectGitignore: false })
   })
 
@@ -81,7 +81,7 @@ describe('createSearchPreferenceBook', () => {
   })
 
   it('reads back what an earlier session stored, and the default for each missing or malformed field', () => {
-    localStorage.setItem(SEARCH_PREFERENCES_KEY, JSON.stringify({
+    clientState.setItem(SEARCH_PREFERENCES_KEY, JSON.stringify({
       '/work/app': { rules: [{ path: 'out', enabled: true }, { path: '../x', enabled: true }], showHidden: true },
       '/work/lib': { rules: [], showHidden: false, respectGitignore: false },
       '/work/full': { ...defaultSearchPreferences(), showHidden: true },
@@ -103,7 +103,7 @@ describe('createSearchPreferenceBook', () => {
     ['a JSON string', '"oops"'],
     ['a JSON null', 'null'],
   ])('reads %s in storage as no preferences, and replaces it on the first change', (_label, raw) => {
-    localStorage.setItem(SEARCH_PREFERENCES_KEY, raw)
+    clientState.setItem(SEARCH_PREFERENCES_KEY, raw)
     const book = persisted()
     expect(book.source('/work/app').getSnapshot()).toEqual(defaultSearchPreferences())
     book.update('/work/app', { rules: [], showHidden: false })
@@ -112,7 +112,7 @@ describe('createSearchPreferenceBook', () => {
 
   it('reads storage that is not JSON as no preferences', () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
-    localStorage.setItem(SEARCH_PREFERENCES_KEY, '{nope')
+    clientState.setItem(SEARCH_PREFERENCES_KEY, '{nope')
     expect(persisted().source('/work/app').getSnapshot()).toEqual(defaultSearchPreferences())
     expect(report).toHaveBeenCalledTimes(1)
   })

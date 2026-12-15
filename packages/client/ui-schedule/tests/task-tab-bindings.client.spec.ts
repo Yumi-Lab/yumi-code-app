@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import { TaskTabBindings, type TaskTabPage, type TaskTabTarget } from '../src/client/task-tab-bindings.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const session = 'session.with.dot' as SessionId
 const otherSession = 'session-other' as SessionId
@@ -28,13 +29,13 @@ function target(id: string): TaskTabTarget {
 
 /** The single storage key this Session's bindings were written under. */
 function storedKey(): string {
-  return localStorage.key(0)!
+  return clientState.key(0)!
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  localStorage.clear()
+  clientState.clear()
 })
 
 it('recovers the task a tab page last showed after a new window loads', () => {
@@ -53,7 +54,7 @@ it('keeps one entry per tab page and one document per Session', () => {
   expect(reloaded.read(session, page('tab1'))).toEqual(target('task-1'))
   expect(reloaded.read(session, page('tab2'))).toEqual(target('task-2'))
   expect(reloaded.read(otherSession, page('tab1'))).toEqual(target('task-3'))
-  expect(localStorage.length).toBe(2)
+  expect(clientState.length).toBe(2)
 })
 
 it('keeps only the last task one page showed', () => {
@@ -61,13 +62,13 @@ it('keeps only the last task one page showed', () => {
   bindings.write(session, page('tab1'), target('task-1'))
   bindings.write(session, page('tab1'), target('task-2'))
   expect(new TaskTabBindings().read(session, page('tab1'))).toEqual(target('task-2'))
-  expect(localStorage.length).toBe(1)
+  expect(clientState.length).toBe(1)
 })
 
 it('stores only the page identity and the task target', () => {
   const bindings = new TaskTabBindings()
   bindings.write(session, page('tab1'), target('task-1'))
-  expect(localStorage.getItem(storedKey())).toBe(JSON.stringify({
+  expect(clientState.getItem(storedKey())).toBe(JSON.stringify({
     tab1: {
       kind: 'scheduleTask', contentId: 'sidebar://scheduleTask',
       sessionId: session, id: 'task-1',
@@ -85,11 +86,11 @@ it.each(reusedPage)('drops an entry saved for another %s under a reused tab id',
   bindings.write(session, page('tab1'), target('task-1'))
   // The read is pure: a mismatched entry is ignored, and nothing is rewritten.
   expect(bindings.read(session, reader)).toBeUndefined()
-  expect(localStorage.length).toBe(1)
+  expect(clientState.length).toBe(1)
   // The page's own resolution then drops it.
   bindings.dropMismatched(session, reader)
   expect(new TaskTabBindings().read(session, page('tab1'))).toBeUndefined()
-  expect(localStorage.length).toBe(0)
+  expect(clientState.length).toBe(0)
 })
 
 it('keeps a matching entry when the page drops only mismatches', () => {
@@ -99,7 +100,7 @@ it('keeps a matching entry when the page drops only mismatches', () => {
   expect(bindings.read(session, page('tab1'))).toEqual(target('task-1'))
   // A page with no entry at all is a no-op too.
   bindings.dropMismatched(session, page('tab2'))
-  expect(localStorage.length).toBe(1)
+  expect(clientState.length).toBe(1)
 })
 
 it('drops entries of tabs the committed layout no longer holds', () => {
@@ -133,21 +134,21 @@ it('removes one page entry and the Session key with its last entry', () => {
   expect(new TaskTabBindings().read(session, page('tab1'))).toBeUndefined()
   expect(new TaskTabBindings().read(session, page('tab2'))).toEqual(target('task-2'))
   bindings.forget(session, page('tab2'))
-  expect(localStorage.length).toBe(0)
+  expect(clientState.length).toBe(0)
   expect(bindings.read(session, page('tab2'))).toBeUndefined()
 })
 
 it.each(['{broken', 'null', '42', '"text"', '[]'])('ignores an unreadable stored document %s', (raw) => {
   const bindings = new TaskTabBindings()
   bindings.write(session, page('tab1'), target('task-1'))
-  localStorage.setItem(storedKey(), raw)
+  clientState.setItem(storedKey(), raw)
   expect(new TaskTabBindings().read(session, page('tab1'))).toBeUndefined()
 })
 
 it('keeps well-formed entries beside malformed ones', () => {
   const bindings = new TaskTabBindings()
   bindings.write(session, page('tab1'), target('task-1'))
-  localStorage.setItem(storedKey(), JSON.stringify({
+  clientState.setItem(storedKey(), JSON.stringify({
     badKind: { kind: 1, contentId: 'content', sessionId: 'session', id: 'task' },
     badContent: { kind: 'kind', contentId: 2, sessionId: 'session', id: 'task' },
     badSession: { kind: 'kind', contentId: 'content', sessionId: 3, id: 'task' },
@@ -170,17 +171,16 @@ it('keeps well-formed entries beside malformed ones', () => {
 
 it('keeps this window working when storage is absent or rejects writes', () => {
   const bindings = new TaskTabBindings()
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage blocked') })
+  vi.spyOn(clientState, 'getItem').mockImplementation(() => { throw new Error('Storage blocked') })
   expect(bindings.read(session, page('tab1'))).toBeUndefined()
   const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage full') })
-  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('Storage blocked') })
+  vi.spyOn(clientState, 'setItem').mockImplementation(() => { throw new Error('Storage full') })
+  vi.spyOn(clientState, 'removeItem').mockImplementation(() => { throw new Error('Storage blocked') })
   bindings.write(session, page('tab1'), target('task-1'))
   expect(bindings.read(session, page('tab1'))).toEqual(target('task-1'))
   bindings.forget(session, page('tab1'))
   expect(bindings.read(session, page('tab1'))).toBeUndefined()
   expect(reported).toHaveBeenCalledTimes(2)
-  vi.stubGlobal('localStorage', undefined)
   bindings.write(session, page('tab2'), target('task-2'))
   expect(bindings.read(session, page('tab2'))).toEqual(target('task-2'))
   bindings.clear()

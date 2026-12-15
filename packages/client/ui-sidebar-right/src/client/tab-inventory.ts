@@ -1,5 +1,5 @@
 /** Metadata inventory of saved and adopted layouts without mounting their content. */
-import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { TabId, TabRecord } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { readSidebarLayout, sidebarPersistence } from './persistence.ts'
@@ -23,7 +23,7 @@ export class SidebarTabInventory {
   constructor() {
     let keys: readonly (string | null)[] = []
     try {
-      keys = typeof localStorage === 'undefined' ? [] : Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+      keys = Array.from({ length: clientState.length }, (_, index) => clientState.key(index))
     } catch (_storageUnavailable) {
       // Inaccessible storage holds no saved layouts; adopted in-memory layouts still publish their open tabs.
     }

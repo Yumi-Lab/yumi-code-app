@@ -16,6 +16,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import type {
   DraftAttachmentId, DraftAttachmentSerializationResult, DraftInitializationOptions, DraftInitializationResult, InputState,
   InputTriggerController, SessionInputResolver, SessionInput, SubmitOutcome,
@@ -72,7 +73,7 @@ const UNLOAD_MARK_PREFIX = 'dsh.composer-draft-attachments-unloaded'
 /** Record that an unloading page held draft attachments for these Sessions. */
 function writeUnloadMarks(sessionIds: readonly SessionId[]): void {
   try {
-    for (const sessionId of sessionIds) localStorage.setItem(`${UNLOAD_MARK_PREFIX}.${sessionId}`, '1')
+    for (const sessionId of sessionIds) clientState.setItem(`${UNLOAD_MARK_PREFIX}.${sessionId}`, '1')
   } catch (error) {
     console.error('conversation draft attachment unload marks could not be saved; a reload cannot report the loss', error)
   }
@@ -82,8 +83,8 @@ function writeUnloadMarks(sessionIds: readonly SessionId[]): void {
 function takeUnloadMark(sessionId: SessionId): boolean {
   try {
     const key = `${UNLOAD_MARK_PREFIX}.${sessionId}`
-    const marked = localStorage.getItem(key) !== null
-    localStorage.removeItem(key)
+    const marked = clientState.getItem(key) !== null
+    clientState.removeItem(key)
     return marked
   } catch (error) {
     console.error('conversation draft attachment unload mark could not be read', error)

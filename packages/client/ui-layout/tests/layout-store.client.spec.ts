@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createLayoutStore, saveLayoutWidths } from '../src/client/stores.ts'
 import type { MainPanelId } from '../src/client/service.ts'
 
@@ -27,7 +27,7 @@ describe('createLayoutStore', () => {
   })
 
   it('creates independent instances without browser persistence', () => {
-    const write = vi.spyOn(Storage.prototype, 'setItem')
+    const write = vi.spyOn(clientState, 'setItem')
     const a = createLayoutStore().create()
     const b = createLayoutStore().create()
     a.actions.setSidebar(400)

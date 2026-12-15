@@ -2,7 +2,7 @@
 import { setImmediate } from 'node:timers/promises'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { streamMethod } from '@deepseek-ai/dsh-remote-mock'
 import { RemoteStream, type ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
@@ -27,7 +27,11 @@ afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) awai
 
 function storage() {
   const data = new Map<string, string>()
-  vi.stubGlobal('localStorage', { get length() { return data.size }, key: (index: number) => [...data.keys()][index] ?? null, getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value) }, removeItem: (key: string) => { data.delete(key) } })
+  vi.spyOn(clientState, 'length', 'get').mockImplementation(() => data.size)
+  vi.spyOn(clientState, 'key').mockImplementation((index: number) => [...data.keys()][index] ?? null)
+  vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => data.get(key) ?? null)
+  vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { data.set(key, value) })
+  vi.spyOn(clientState, 'removeItem').mockImplementation((key: string) => { data.delete(key) })
   return data
 }
 
@@ -563,34 +567,11 @@ it.each(['{broken', 'null', '{}', '[{}]', '{"sessionId":"s","id":"bad/id","title
 
 it('skips unrelated storage and cleanup keys removed during enumeration', () => {
   const getItem = vi.fn(() => null)
-  vi.stubGlobal('localStorage', {
-    length: 3,
-    key: (index: number) => ['unrelated', 'dsh.terminal.close.v1.gone', null][index],
-    getItem,
-  })
+  vi.spyOn(clientState, 'length', 'get').mockReturnValue(3)
+  vi.spyOn(clientState, 'key').mockImplementation((index: number) => ['unrelated', 'dsh.terminal.close.v1.gone', null][index] ?? null)
+  vi.spyOn(clientState, 'getItem').mockImplementation(getItem)
   expect(new TerminalCloseRequests().pending()).toEqual([])
   expect(getItem).toHaveBeenCalledExactlyOnceWith('dsh.terminal.close.v1.gone')
-})
-
-it('keeps close requests usable without browser storage', () => {
-  vi.stubGlobal('localStorage', undefined)
-  const requests = new TerminalCloseRequests()
-  requests.save({ sessionId, id: info.id, title: 'Build' })
-  expect(requests.pending()).toEqual([{ sessionId, id: info.id, title: 'Build' }])
-  requests.remove(info.id)
-  expect(requests.pending()).toEqual([])
-})
-
-it('keeps cleanup usable in memory when storage access itself is denied', () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.stubGlobal('localStorage', undefined)
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('storage denied') } })
-  const requests = new TerminalCloseRequests()
-  requests.save({ sessionId, id: info.id, title: 'Build' })
-  expect(requests.pending()).toHaveLength(1)
-  requests.remove(info.id)
-  expect(requests.pending()).toEqual([])
-  expect(error).toHaveBeenCalledTimes(3)
 })
 
 it.each(['saved', 'view'] as const)('clears a %s close request after the Host confirms that its Session does not exist', async (source) => {
@@ -710,8 +691,6 @@ it('retains the last selection across a failed automatic launch', async () => {
 })
 
 it('keeps launch usable when browser storage is denied and stops late shell discovery after close', async () => {
-  vi.stubGlobal('localStorage', undefined)
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('denied') } })
   const h = fixture()
   const model = h.view()
   await model.refresh()

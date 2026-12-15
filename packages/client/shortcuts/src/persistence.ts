@@ -46,7 +46,7 @@ export function initialShortcutConfig(): ShortcutConfigSnapshot {
     status: 'loading', error: null, usingDefaults: true }
 }
 
-/** Single-writer coordinator shared by localStorage and Electron's atomic file adapter. */
+/** Single-writer coordinator shared by the Host-kept client state and Electron's atomic file adapter. */
 export class ShortcutPersistence {
   private snapshot = initialShortcutConfig()
   private raw: string | null | undefined

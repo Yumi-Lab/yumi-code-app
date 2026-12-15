@@ -13,7 +13,7 @@ import { createIframePage } from '../src/client/pages.ts'
 import { zh } from '../src/client/locales.ts'
 import { browserAddressCheckpoint, type BrowserTabState } from '../src/client/browser/BrowserPersistence.ts'
 import type { BrowserPageFactory, BrowserPageOptions } from '../src/client/browser/BrowserPage.ts'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { emptyBrowserFrame, type BrowserFrameState } from '../src/client/browser/BrowserFrame.ts'
 
 const SESSION = 'session' as SessionId
@@ -82,7 +82,7 @@ afterEach(async () => {
   await Promise.all(controllers.splice(0).map(controller => controller.dispose()))
   for (const lifetime of lifetimes) lifetime.abort()
   lifetimes.clear()
-  localStorage.clear()
+  clientState.clear()
   vi.restoreAllMocks()
 })
 

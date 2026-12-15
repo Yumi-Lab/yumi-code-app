@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SECTION_ORDER_STORAGE_KEY, sectionSource } from '../src/client/sections.ts'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 
 const entry = (id: string, order: number): StoredEntry => ({ component: () => null, options: { id, order, label: id.toUpperCase() } })
 
@@ -51,17 +52,17 @@ function contextOf(entries: StoredEntry[]) {
 const REGISTERED = [entry('environment', 0), entry('changes', 100), entry('subagents', 200), entry('jobs', 300)]
 const ids = (source: ReturnType<typeof sectionSource>): string[] => source.getSnapshot().map(section => section.id)
 
-beforeEach(() => { localStorage.clear() })
-afterEach(() => { localStorage.clear() })
+beforeEach(() => { clientState.clear() })
+afterEach(() => { clientState.clear() })
 
 describe('sectionSource order', () => {
   it('shows the registered order until the reader moves a section, then persists the order of every live section', () => {
     const source = sectionSource(contextOf([...REGISTERED]).ctx)
     expect(ids(source)).toEqual(['environment', 'changes', 'subagents', 'jobs'])
-    expect(localStorage.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
+    expect(clientState.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
     source.move('jobs', 'changes', 'before')
     expect(ids(source)).toEqual(['environment', 'jobs', 'changes', 'subagents'])
-    expect(JSON.parse(localStorage.getItem(SECTION_ORDER_STORAGE_KEY) ?? 'null')).toEqual(['environment', 'jobs', 'changes', 'subagents'])
+    expect(JSON.parse(clientState.getItem(SECTION_ORDER_STORAGE_KEY) ?? 'null')).toEqual(['environment', 'jobs', 'changes', 'subagents'])
     source.move('jobs', 'subagents', 'after')
     expect(ids(source)).toEqual(['environment', 'changes', 'subagents', 'jobs'])
     source.move('subagents', 'changes', 'before')
@@ -74,7 +75,7 @@ describe('sectionSource order', () => {
     const before = source.getSnapshot()
     source.move('environment', 'jobs', 'after')
     expect(source.getSnapshot()).toBe(before)
-    expect(localStorage.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
+    expect(clientState.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
     source.move('jobs', 'environment', 'before')
     expect(ids(source)).toEqual(['environment', 'jobs', 'changes', 'subagents'])
     source.move('subagents', 'environment', 'after')
@@ -88,13 +89,13 @@ describe('sectionSource order', () => {
     source.move('gone', 'jobs', 'before')
     source.move('jobs', 'gone', 'after')
     expect(source.getSnapshot()).toBe(before)
-    expect(localStorage.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
+    expect(clientState.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
   })
 
   it('treats a stored value that is not a list as no choice, skips entries that are not strings, and holds Environment first', () => {
-    localStorage.setItem(SECTION_ORDER_STORAGE_KEY, '{"jobs":0}')
+    clientState.setItem(SECTION_ORDER_STORAGE_KEY, '{"jobs":0}')
     expect(ids(sectionSource(contextOf([...REGISTERED]).ctx))).toEqual(['environment', 'changes', 'subagents', 'jobs'])
-    localStorage.setItem(SECTION_ORDER_STORAGE_KEY, '["jobs",7,null,"subagents","environment"]')
+    clientState.setItem(SECTION_ORDER_STORAGE_KEY, '["jobs",7,null,"subagents","environment"]')
     expect(ids(sectionSource(contextOf([...REGISTERED]).ctx))).toEqual(['environment', 'changes', 'jobs', 'subagents'])
   })
 

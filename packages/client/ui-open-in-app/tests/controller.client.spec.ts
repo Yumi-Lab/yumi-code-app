@@ -1,10 +1,12 @@
 /** Controller wire behavior: document-relative routes, availability filtering, and launch errors. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clientState } from '@deepseek-ai/dsh-client-store'
 import { OpenInAppController } from '../src/client/controller.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -77,10 +79,8 @@ describe('OpenInAppController launching', () => {
 
   it('restores the chosen app from the open-in-app storage key', () => {
     const values = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => { values.set(key, value) },
-    })
+    vi.spyOn(clientState, 'getItem').mockImplementation((key: string) => values.get(key) ?? null)
+    vi.spyOn(clientState, 'setItem').mockImplementation((key: string, value: string) => { values.set(key, value) })
     const controller = new OpenInAppController(async () => jsonResponse({ apps: [] }))
     controller.choose('cursor')
     expect(controller.choice.getSnapshot()).toBe('cursor')

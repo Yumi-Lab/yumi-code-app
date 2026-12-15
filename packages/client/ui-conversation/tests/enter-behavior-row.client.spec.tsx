@@ -7,7 +7,7 @@ import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-a
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { clientState, createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { EnterBehaviorRow } from '../src/client/settings/EnterBehaviorRow.tsx'
 import type { EnterBehaviorRowProps } from '../src/client/settings/EnterBehaviorRow.tsx'
 import { ComposerSubmissionPolicy } from '../src/client/input/submission-policy.ts'
@@ -18,7 +18,7 @@ const useResource = (() => ({ status: 'none' as const, value: undefined, failure
 
 afterEach(() => {
   cleanup()
-  localStorage.clear()
+  clientState.clear()
 })
 
 function emptySessions() {
