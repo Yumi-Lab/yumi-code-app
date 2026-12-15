@@ -53,6 +53,7 @@ export default defineConfig({
   plugins: [tsconfigPaths({ projects: ['./tsconfig.base.json'] }), standardDecoratorPlugin()],
   test: {
     execArgv: vitestExecArgv,
+    globalSetup: ['./scripts/test-home-environment.ts'],
     setupFiles: ['./scripts/test-proxy-environment.ts'],
     include: [
       'scripts/session-snapshot-corpus.corpus.ts',
