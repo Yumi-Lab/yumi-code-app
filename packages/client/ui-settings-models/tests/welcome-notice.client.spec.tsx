@@ -110,7 +110,7 @@ describe('WelcomeNotice', () => {
   it('uses the exact owner copy in both GUI locales', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
       title: 'Preview Notice',
-      body: 'Yumi Code 0.2 is still in preview, and many areas need continued improvement and refinement. We welcome feedback and suggestions from all developers and users. The new desktop app now targets a broad range of users, while developer-related advanced features can be enabled in the settings. Yumi Code’s product features and plugin APIs are expected to continue rapid iteration and evolution, and will gradually stabilize over time.\n\nWe look forward to exploring the limits of intelligence together with users and developers around the world, building on open-source, reusable, and composable infrastructure. We welcome everyone to bring their ideas to life with Yumi Code and participate in the community to enrich the plugin ecosystem.',
+      body: 'Yumi Code is in preview. Its features and plugin APIs will keep changing until they settle, and some areas still need work. Developer features can be turned on in Settings.\n\nEach turn runs on the Yumi Code harness with the model you choose. Your feedback helps us decide what to improve first.',
       continueLabel: 'Continue',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
