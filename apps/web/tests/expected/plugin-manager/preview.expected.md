@@ -1,7 +1,7 @@
 - button "返回 实验性插件": 实验性插件
 - status
-- switch "启用 DSH 徽章技能"
-- heading "DSH 徽章技能" [level=3]
+- switch "启用 Yumi Code 徽章技能"
+- heading "Yumi Code 徽章技能" [level=3]
 - text: v{{version}} 实验性
 - paragraph:
   - code: "@deepseek-ai/dsh-experimental-badge-skill-bundle"
@@ -13,7 +13,7 @@
 - text: 共 1 个 · 1 已停用
 - list:
   - listitem:
-    - text: DSH 提供官方 powered-by-DSH 徽章技能。
+    - text: Yumi Code 提供官方 powered-by-DSH 徽章技能。
     - code: skill-badge
     - code: "@deepseek-ai/dsh-skill-badge"
     - text: 已关闭
