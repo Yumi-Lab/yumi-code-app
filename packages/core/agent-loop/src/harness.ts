@@ -31,9 +31,6 @@ import type { Session, SessionSeq, TurnEndReason, UserMessage } from '@deepseek-
 import type { AssistantStreamAttempt } from './assistant-stream.ts'
 import { HARNESS_DEFAULT_MODEL } from './harness-models.ts'
 
-/** The harness's executable name, resolved through PATH unless the profile gives a path. */
-export const DEFAULT_HARNESS_COMMAND = 'yumi-code'
-
 /** The session id prefix this host gives its sessions; the harness takes the bare UUID. */
 const SESSION_ID_PREFIX = 'session-'
 

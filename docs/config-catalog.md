@@ -135,8 +135,11 @@ export interface Config {
   agents?: unknown
   /** Which engine runs a turn: this loop's own model and tool steps, or the Yumi Code harness as a child process. */
   engine: AgentEngine
-  /** The harness executable when {@link engine} is `yumi-code`. */
-  harnessCommand: string
+  /**
+   * The harness executable when {@link engine} is `yumi-code`. Unset, the binary from the public release is installed
+   * in the app's data folder and kept current (harness-install.ts).
+   */
+  harnessCommand?: string | undefined
 }
 
 /** The engines a turn can run on. */

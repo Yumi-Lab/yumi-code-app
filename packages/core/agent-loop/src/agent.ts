@@ -432,15 +432,16 @@ export class ReactLoopAgent implements Agent {
   }
 
   /** Run the whole turn on the Yumi Code harness instead of this loop's own steps (`engine: yumi-code`). */
-  private harnessTurn(phase: Extract<Phase, { kind: 'running' }>, turn: number): Promise<TurnEndReason> {
+  private async harnessTurn(phase: Extract<Phase, { kind: 'running' }>, turn: number): Promise<TurnEndReason> {
     const selection = this.requireSelection()
+    const command = await this.loopCtx.agentLoop.harnessCommand()
     return runHarnessTurn({
       agent: this,
       session: this.session,
       turn,
       signal: phase.abort.signal,
       selection,
-      command: this.loopCtx.agentLoop.config.harnessCommand,
+      command,
       messages: this.inbox.claim('next-turn', turn),
       attempt: step => new AssistantStreamAttempt(
         this.session.id,

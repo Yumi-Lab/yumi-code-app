@@ -13,7 +13,7 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 
-async function boot(maxParallelToolCalls?: number) {
+async function boot(maxParallelToolCalls?: number, extra: { harnessCommand?: string } = {}) {
   const ctx = new Context()
   await ctx.plugin(LlmRuntime)
   await ctx.plugin(SessionStore)
@@ -24,7 +24,7 @@ async function boot(maxParallelToolCalls?: number) {
   await ctx.plugin(AgentRegistry)
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(NativeToolRegistry)
-  const live = await liveConfig(ctx, AgentLoop, { ...maxParallelToolCalls === undefined ? {} : { maxParallelToolCalls } })
+  const live = await liveConfig(ctx, AgentLoop, { ...maxParallelToolCalls === undefined ? {} : { maxParallelToolCalls }, ...extra })
   return { ctx, live }
 
 }
@@ -52,4 +52,10 @@ it('defaults to ten and restores that default without remounting the loop', asyn
   expect(loop.config.maxParallelToolCalls.get()).toBe(10)
   expect(ctx.agentLoop.config.maxParallelToolCalls.get()).toBe(10)
   expect(live.entry.fiber === live.fiber).toBe(true)
+})
+
+it('runs a configured harnessCommand as is, without installing the release, and refuses an empty one', async () => {
+  const { ctx, live } = await boot(undefined, { harnessCommand: '/opt/yumi/yumi-code' })
+  await expect(ctx.agentLoop.harnessCommand()).resolves.toBe('/opt/yumi/yumi-code')
+  await expect(live.update({ harnessCommand: '' })).rejects.toThrow()
 })

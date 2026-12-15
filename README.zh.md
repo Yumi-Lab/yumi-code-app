@@ -22,7 +22,7 @@ Yumi Code 处于预览阶段，其功能与插件 API 在稳定之前仍会持�
 
 ### 从源码运行
 
-应用把每一轮交给 `yumi-code` 框架执行，它必须位于 `PATH` 中：从 [Yumi-code-cli 最新发布](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest) 下载对应平台的文件（`yumi-<os>-<arch>`，例如 `yumi-darwin-arm64`），用其 `.sha256` 文件校验后，安装为 `yumi-code`。
+应用把每一轮交给 Yumi Code 框架执行。它会从 [Yumi-code-cli 最新发布](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest) 下载对应平台的文件（`yumi-<os>-<arch>`，例如 `yumi-darwin-arm64`），用发布中的 `.sha256` 文件校验，摘要不符即拒绝，并安装到 `~/.dsh/bin`（或 `$DSH_HOME/bin`）。离线时，之前安装的副本继续可用。若要使用自己的框架，在配置的 `agent-loop` 条目中把 `harnessCommand` 设为其路径。
 
 ```sh
 git clone https://github.com/Yumi-Lab/yumi-code-app.git

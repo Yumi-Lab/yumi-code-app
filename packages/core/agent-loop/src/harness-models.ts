@@ -27,18 +27,19 @@ export function harnessModelInfos(listing: HarnessModels): LlmModelInfo[] {
 }
 
 export class HarnessModelsAdapter extends LlmAdapter {
-  constructor(private readonly command: string) {
+  /** @param command - resolves the harness executable (agent-loop's `harnessCommand()`). */
+  constructor(private readonly command: () => Promise<string>) {
     super()
   }
 
   override async listModels(_provider: string): Promise<readonly LlmModelInfo[]> {
-    const { stdout } = await run(this.command, ['models', '--json'])
+    const { stdout } = await run(await this.command(), ['models', '--json'])
     return harnessModelInfos(JSON.parse(stdout) as HarnessModels)
   }
 
   stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     throw new LlmError(
-      `provider "${HARNESS_PROVIDER}" (model "${options.model}") is run by the ${this.command} harness for agent turns only; `
+      `provider "${HARNESS_PROVIDER}" (model "${options.model}") is run by the Yumi Code harness for agent turns only; `
       + 'a direct model call (session title, summary) needs a provider configured in Settings > Models',
       'INVALID_REQUEST',
     )

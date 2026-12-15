@@ -30,7 +30,9 @@ import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { ReactLoopAgent } from './agent.ts'
 import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
-import { DEFAULT_HARNESS_COMMAND } from './harness.ts'
+import { join } from 'node:path'
+import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+import { installHarness } from './harness-install.ts'
 import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
 import type {} from './runtime-context.ts'
 
@@ -158,7 +160,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-export { DEFAULT_MAX_PARALLEL_TOOL_CALLS, DEFAULT_HARNESS_COMMAND }
+export { DEFAULT_MAX_PARALLEL_TOOL_CALLS }
 
 /** Agent-loop plugin configuration. */
 export interface Config {
@@ -174,8 +176,11 @@ export interface Config {
   agents?: unknown
   /** Which engine runs a turn: this loop's own model and tool steps, or the Yumi Code harness as a child process. */
   engine: AgentEngine
-  /** The harness executable when {@link engine} is `yumi-code`. */
-  harnessCommand: string
+  /**
+   * The harness executable when {@link engine} is `yumi-code`. Unset, the binary from the public release is installed
+   * in the app's data folder and kept current (harness-install.ts).
+   */
+  harnessCommand?: string | undefined
 }
 
 /** The engines a turn can run on. */
@@ -184,7 +189,7 @@ export type AgentEngine = 'native' | 'yumi-code'
 const profileConfig = z.object({
   maxParallelToolCalls: z.number().step(1).min(1).default(DEFAULT_MAX_PARALLEL_TOOL_CALLS).volatile(),
   engine: z.union(['native', 'yumi-code'] as const).default('native').description('Run turns on this loop (native) or on the Yumi Code harness (yumi-code).'),
-  harnessCommand: z.string().default(DEFAULT_HARNESS_COMMAND).description('The Yumi Code harness executable, a name on PATH or an absolute path.'),
+  harnessCommand: z.string().min(1).description('A local Yumi Code harness executable, a name on PATH or an absolute path. Unset, the app installs the published release in its data folder.'),
   agents: z.any<unknown>().description('Deprecated and ignored. Create and resume Agents through ctx.agents.'),
 })
 
@@ -193,7 +198,12 @@ export class AgentLoop extends Service {
   static inject = ['agents', 'sessions', 'llm', 'tools', 'systemPrompt', 'sessionProjections', 'sessionData']
 
   /** Runtime schema for the parallel-call budget and the deprecated startup configuration. */
-  static Config: z<{ maxParallelToolCalls?: number; agents?: unknown; engine?: AgentEngine; harnessCommand?: string }, Config> = profileConfig
+  static Config: z<{
+    maxParallelToolCalls?: number
+    agents?: unknown
+    engine?: AgentEngine
+    harnessCommand?: string
+  }, Config> = profileConfig
 
   /** Validated configuration owned by the agent-loop service. */
   readonly config: Config
@@ -206,6 +216,8 @@ export class AgentLoop extends Service {
     resume: (ownerCtx, options) => this.resume(ownerCtx, options),
     createFromData: (ownerCtx, data, options) => this.createFromData(ownerCtx, data, options),
   }
+  /** The harness path being resolved for this service's lifetime; cleared on failure so the next turn retries. */
+  private harnessPath: Promise<string> | undefined
   private modelProjectionHandle!: ProjectionHandle<ModelSelectionProjectionState>
   private inboxProjectionHandle!: ProjectionHandle<InboxProjectionState>
 
@@ -230,9 +242,23 @@ export class AgentLoop extends Service {
     this.inboxProjectionHandle = await ctx.sessionProjections.register(inboxProjectionDefinition)
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoop.setFactory()')
     // The harness engine brings its own model list: the picker reads it from the harness (harness-models.ts).
-    if (this.config.engine === 'yumi-code') ctx.llm.registerAdapter([HARNESS_PROVIDER], new HarnessModelsAdapter(this.config.harnessCommand))
+    if (this.config.engine === 'yumi-code') ctx.llm.registerAdapter([HARNESS_PROVIDER], new HarnessModelsAdapter(() => this.harnessCommand()))
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
+  }
+
+  /**
+   * The harness executable for a turn or a model listing: the configured `harnessCommand`, else the published release
+   * installed under the harness home (checked once per service lifetime).
+   * @returns a command name or an absolute path.
+   */
+  harnessCommand(): Promise<string> {
+    if (this.config.harnessCommand !== undefined) return Promise.resolve(this.config.harnessCommand)
+    this.harnessPath ??= installHarness({ directory: join(resolveDshHome(), 'bin') }).catch((error: unknown) => {
+      this.harnessPath = undefined
+      throw error
+    })
+    return this.harnessPath
   }
 
   /**

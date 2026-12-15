@@ -16,6 +16,11 @@ it.each([
   await expect(request()).rejects.toThrow('unit suites do not reach https://api.deepseek.com/models; answer it with a fetch stub')
 })
 
+it('rejects the harness release download', async () => {
+  await expect(fetch('https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/yumi-darwin-arm64.sha256'))
+    .rejects.toThrow('unit suites do not reach https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/')
+})
+
 it('passes every other request to the ambient fetch', async () => {
   const server = createServer((_request, response) => { response.end('local') })
   servers.push(server)

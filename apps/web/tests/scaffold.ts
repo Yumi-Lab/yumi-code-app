@@ -624,6 +624,9 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         : { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
     ...extraOverlayPatches,
     { id: 'agent-preset-registry', config: { default: 'standard' } },
+    // Turns run on this loop against the scaffold's replayed providers. The shipped yumi-code engine would list models
+    // through the harness binary, which the app installs from the public release: a test never reaches that release.
+    { id: 'agent-loop', config: { engine: 'native' } },
     { id: 'session-persistence-jsonl', config: { root: persistenceRoot } },
     // Content search is enabled here although the shipped bundles default it
     // off (`openAt: never`, pinned by apps/cli/tests/lazy-search-startup):

@@ -492,7 +492,8 @@
 
     # Registers the Agent factory; application plugins and clients create Agents
     # through ctx.agents.
-    # Turns run on the Yumi Code harness binary (yumi-code on PATH): it owns the model calls, prompt and tools.
+    # Turns run on the Yumi Code harness binary, installed from its public release unless harnessCommand names one:
+    # it owns the model calls, prompt and tools.
     - id: agent-loop
       name: '@deepseek-ai/dsh-agent-loop'
       config:
