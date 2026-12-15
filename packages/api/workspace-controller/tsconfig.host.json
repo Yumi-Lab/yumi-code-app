@@ -25,7 +25,6 @@
     { "path": "../../typert/protocol" },
     { "path": "../remote-access/tsconfig.host.json" },
     { "path": "../../util/deque" },
-    { "path": "../../util/native-command" },
     { "path": "../../workspace/workspace" }
   ]
 }

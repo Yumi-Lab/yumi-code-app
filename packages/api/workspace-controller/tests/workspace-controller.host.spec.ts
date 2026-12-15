@@ -56,7 +56,7 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve }
 }
 
-async function harness(options: { systemDocuments?: boolean } = {}) {
+async function harness() {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-workspace-controller-')))
   tempDirs.push(root)
   const ctx = new Context()
@@ -77,7 +77,7 @@ async function harness(options: { systemDocuments?: boolean } = {}) {
     resources: { register: vi.fn(() => dispose) },
   } as never)
   new RemoteAccessService(ctx)
-  const controller = new WorkspaceController(ctx, options.systemDocuments === true ? {} : { documentsDirectory: root })
+  const controller = new WorkspaceController(ctx, { workspacesDirectory: root })
   return { controller, ctx, root, storageDomain }
 }
 
@@ -623,10 +623,10 @@ describe('WorkspaceController follow', () => {
 })
 
 describe('first-use Remote', () => {
-  it('reuses an initialized Workspace without looking up system Documents', async () => {
-    const { controller, ctx, root } = await harness({ systemDocuments: true })
+  it('reuses an initialized Workspace', async () => {
+    const { controller, ctx, root } = await harness()
     const workspace = await ctx.workspaceRegistry.initializeDefault(async () => root)
-    const signal = AbortSignal.abort()
+    const signal = new AbortController().signal
     await expect(controller.initializeDefault(signal))
       .resolves.toMatchObject({ workspace: { workspaceId: workspace!.id, path: root, title: basename(root) } })
   })
@@ -635,7 +635,7 @@ describe('first-use Remote', () => {
     const { controller, ctx, root } = await harness()
     const signal = new AbortController().signal
     const result = await controller.initializeDefault(signal)
-    expect(result!.workspace.path).toBe(join(root, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY))
+    expect(result!.workspace.path).toBe(join(root, DEFAULT_WORKSPACE_DIRECTORY))
     expect(result!.workspace.title).toBe(DEFAULT_WORKSPACE_DIRECTORY)
     expect(existsSync(result!.workspace.path)).toBe(true)
     expect(ctx.sessions.list()).toEqual([])

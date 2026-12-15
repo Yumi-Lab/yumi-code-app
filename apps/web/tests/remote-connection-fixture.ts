@@ -55,7 +55,7 @@ export async function launchRemoteConnectionFixture(secure: boolean, ticketLifet
       "    publicUrl: !!js ctx.webServer.getOrigin().replace('127.0.0.1', 'qr-login.test')",
       '- id: workspace-controller',
       '  config:',
-      `    documentsDirectory: ${JSON.stringify(join(root, 'documents'))}`,
+      `    workspacesDirectory: ${JSON.stringify(join(root, 'documents'))}`,
       '- id: ui-settings-general',
       '  config:',
       "    welcomeNoticeVersion: '2026-09-28.1'",

@@ -8,7 +8,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { WorkspaceCommands } from './commands.ts'
 import { DirectoryPickerController } from './directory-picker.ts'
 import { WorkspaceFeed, workspaceView } from './feed.ts'
-import { defaultWorkspaceDirectory, validateDocumentsDirectory } from './default-directory.ts'
+import { defaultWorkspaceDirectory, validateWorkspacesDirectory } from './default-directory.ts'
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
@@ -37,14 +37,9 @@ export { DirectoryPickerController } from './directory-picker.ts'
 
 /** First-use directory policy for the Host account. */
 export interface Config {
-  /** Override the system Documents directory with a fully qualified path. */
-  documentsDirectory?: string
-  /** Maximum duration of the operating system's Documents lookup. */
-  documentsLookupTimeoutMs?: number
+  /** Fully qualified root under which the default Workspace is created. */
+  workspacesDirectory: string
 }
-
-/** Directory policy after schema defaults have been applied. */
-type ResolvedConfig = Config & { documentsLookupTimeoutMs: number }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -57,12 +52,11 @@ declare module '@deepseek-ai/cordis' {
 export class WorkspaceController extends TypertRemoteService {
   static inject = ['remoteAccess', 'typert', 'workspaceRegistry']
 
-  static Config: z<Config, ResolvedConfig> = z.object({
-    documentsDirectory: z.string(),
-    documentsLookupTimeoutMs: z.natural().min(1).default(10_000),
+  static Config: z<Config> = z.object({
+    workspacesDirectory: z.string().required(),
   })
 
-  private readonly config: ResolvedConfig
+  private readonly config: Config
   private readonly commands: WorkspaceCommands
   private readonly feed: WorkspaceFeed
 
@@ -70,11 +64,11 @@ export class WorkspaceController extends TypertRemoteService {
    * @param ctx - Host context containing the Workspace registry.
    * @param config - first-use directory policy.
    */
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'workspaceController', { namespace: 'workspace' })
     ctx.typert.resources.register('workspace', { field: 'workspaceId' })
     this.config = WorkspaceController.Config(config)
-    if (this.config.documentsDirectory !== undefined) validateDocumentsDirectory(this.config.documentsDirectory)
+    validateWorkspacesDirectory(this.config.workspacesDirectory)
     this.commands = new WorkspaceCommands(ctx)
     this.feed = new WorkspaceFeed(ctx)
     // This package is the Loader entry for both Remote owners it hosts: the
@@ -99,17 +93,15 @@ export class WorkspaceController extends TypertRemoteService {
    * directory name is fixed, so the Host never renames or relocates an
    * existing default; its initial title is that same name, which browser
    * consumers label in the reader's language.
-   * @param signal - caller lifetime; cancels native directory lookup.
+   * @param signal - caller lifetime; an aborted call creates nothing.
    * @returns the durable Workspace, or undefined when first-use initialization is ineligible; creates no Session or message.
    */
   @Remote('initializeDefault')
   async initializeDefault(signal: AbortSignal): Promise<WorkspaceValue | undefined> {
-    const workspace = await this.ctx.workspaceRegistry.initializeDefault(async () => {
-      const timeout = AbortSignal.timeout(this.config.documentsLookupTimeoutMs)
-      return await defaultWorkspaceDirectory(
-        this.config.documentsDirectory, AbortSignal.any([signal, timeout]),
-      )
-    })
+    signal.throwIfAborted()
+    const workspace = await this.ctx.workspaceRegistry.initializeDefault(
+      () => Promise.resolve(defaultWorkspaceDirectory(this.config.workspacesDirectory)),
+    )
     return workspace === undefined ? undefined : { workspace: workspaceView(workspace) }
   }
 
