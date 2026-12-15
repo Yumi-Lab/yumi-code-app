@@ -469,7 +469,8 @@ function assertLeanChildRecord(agent: Agent): void {
  * The shipped Standard catalog of a new Agent, minus the ripgrep-dependent pair
  * below. Plan, Office, and Team tools are absent until their providers add them
  * for the Agent. The Web tools are checked when the Agent is created: HTTP fetch
- * needs no credential, and this scaffold stores no search key. Runtime
+ * needs no credential, and no search provider is composed, so web_search is
+ * offered and a call answers the provider-selection error. Runtime
  * inspection is read-only. Generated-code execution tools, external MCP
  * servers, and ralph are not enabled in this preset.
  */
@@ -502,6 +503,7 @@ const EXPECTED_TOOLS = [
   'update_goal',
   'wait_agent',
   'web_fetch',
+  'web_search',
   'workflow',
   'write',
 ]
