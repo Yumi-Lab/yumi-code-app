@@ -1,50 +1,34 @@
-# DeepSeek Harness
+# Yumi Code app
 
 English | [中文](README.zh.md)
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+Yumi Code's interface, for the web and the desktop, started from [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (MIT license), at upstream commit [`5cbf6b8d61`](https://github.com/deepseek-ai/deepseek-harness/commit/5cbf6b8d614020bb10f4c1343b0f26c61a40767f). The first commit of this repository is that upstream tree unchanged; every change made for Yumi Code follows as its own commit.
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+The agent harness the app runs is the `yumi-code` binary published in [Yumi-Lab/Yumi-code-cli](https://github.com/Yumi-Lab/Yumi-code-cli). Each turn is handed to that binary, so a harness update reaches the app without rebuilding it.
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+The interface keeps the upstream **everything-is-a-plugin** architecture, powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-## Developer preview
+## Preview
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+Yumi Code is in preview. Its features and plugin APIs will keep changing until they settle.
 
 Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
-### Run from `npm`
-
-Install `Node.js`, then run:
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
-
 ### Run from source
 
-To run from a repository checkout:
+The app hands each turn to the `yumi-code` harness, which must be on `PATH`: download the asset for your platform (`yumi-<os>-<arch>`, for example `yumi-darwin-arm64`) from the [latest Yumi-code-cli release](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest), check it against its `.sha256` file, and install it as `yumi-code`.
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Yumi-Lab/yumi-code-app.git
+cd yumi-code-app
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
-
-## Community and support
-
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding. The `dsh` command, the `DSH_HOME` variable and the `@deepseek-ai/dsh-*` package names keep their upstream names.
 
 ## Contributing
 
@@ -58,20 +42,8 @@ Start with the [development guide](docs/development.md) and [architecture docume
 
 For agents, follow [AGENTS.md](AGENTS.md).
 
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={DeepSeek Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
-
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), as upstream; the upstream copyright notice is kept in [LICENSE](LICENSE).
 
 Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
