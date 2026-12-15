@@ -111,7 +111,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   im: 'im.md',
   imConnector: 'im.md',
   imConnectorController: 'im.md',
-  inspector: 'extensions.md',
   webServer: 'web-server.md',
   webApp: 'web-server.md',
   llm: 'llm-streaming.md',

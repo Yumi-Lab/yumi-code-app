@@ -73,7 +73,6 @@ const SESSION_TITLES_BUNDLE = '@deepseek-ai/dsh-experimental-session-titles-bund
 const BASE_TITLE_MODULE = '@deepseek-ai/dsh-session-title-first-prompt-llm'
 const BUNDLE_TITLE_MODULE = '@deepseek-ai/dsh-session-title-all-prompts-llm'
 const INSPECTOR_BUNDLE = '@deepseek-ai/dsh-experimental-inspector-profile'
-const INSPECTOR_MODULE = '@deepseek-ai/dsh-experimental-inspector'
 const SESSION_INSPECTOR_MODULE = '@deepseek-ai/dsh-experimental-session-inspector'
 
 /** Package whose terminal chunk the page requests through `require.async`. */
@@ -742,15 +741,12 @@ async function toggleOptionalBundles(page: Page): Promise<void> {
     .toEqual([false])
   expect(pluginsWith(SESSION_TITLES_BUNDLE).filter(plugin => plugin.moduleName === BUNDLE_TITLE_MODULE).map(plugin => plugin.enabled))
     .toEqual([true])
-  // Session Inspector runs; NodeJS Inspector starts without its Worker on this platform.
+  // Session Inspector runs.
   const inspectorRows = pluginsWith(INSPECTOR_BUNDLE)
-    .filter(plugin => plugin.moduleName === SESSION_INSPECTOR_MODULE || plugin.moduleName === INSPECTOR_MODULE)
+    .filter(plugin => plugin.moduleName === SESSION_INSPECTOR_MODULE)
     .map(({ moduleName, enabled, fiberPhase }) => ({ moduleName, enabled, fiberPhase }))
-  expect(inspectorRows.sort((a, b) => a.moduleName.localeCompare(b.moduleName)))
-    .toEqual([
-      { moduleName: INSPECTOR_MODULE, enabled: true, fiberPhase: 'active' },
-      { moduleName: SESSION_INSPECTOR_MODULE, enabled: true, fiberPhase: 'active' },
-    ])
+  expect(inspectorRows)
+    .toEqual([{ moduleName: SESSION_INSPECTOR_MODULE, enabled: true, fiberPhase: 'active' }])
 }
 
 /**

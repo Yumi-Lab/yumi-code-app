@@ -36,8 +36,6 @@ pnpm install
 
 安装过程还会通过 [`scripts/install-lefthook.mjs`](../scripts/install-lefthook.mjs) 配置 worktree 本地的 Lefthook 钩子，并由该脚本执行钩子路径的安全检查。
 
-[DevTools 前端](../packages/experimental/inspector/README.zh.md#use-this-package)通过固定版本的 npm 源码包和 Vite 在本地编译。依赖安装完成后，构建不需要网络连接或安装浏览器。workspace 与发布包的安装过程都不运行 DevTools 资源下载 hook；发布的 Inspector 包包含已构建的前端。
-
 如果依赖是从缓存恢复或 `postinstall` 被跳过而导致钩子缺失，请手动安装：
 
 ```sh

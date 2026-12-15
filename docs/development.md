@@ -34,8 +34,6 @@ pnpm install
 
 The install also configures worktree-local Lefthook hooks through [`scripts/install-lefthook.mjs`](../scripts/install-lefthook.mjs), which enforces the hook-path safety checks.
 
-The [DevTools frontend](../packages/experimental/inspector/README.md#use-this-package) is compiled locally from a pinned npm source package and Vite. After dependencies are installed, its build needs no network access or browser installation. Workspace and published-package installation run no DevTools resource-download hook; published Inspector packages contain the built frontend.
-
 If the hooks are missing because dependencies were restored from cache or `postinstall` was skipped, install them manually:
 
 ```sh

@@ -428,7 +428,7 @@ Host service backing the generated `ctx.remote.workspace` namespace.
  * directory name is fixed, so the Host never renames or relocates an
  * existing default; its initial title is that same name, which browser
  * consumers label in the reader's language.
- * @param signal - caller lifetime; cancels native directory lookup.
+ * @param signal - caller lifetime; an aborted call creates nothing.
  * @returns the durable Workspace, or undefined when first-use initialization is ineligible; creates no Session or message.
  */
 @Remote('initializeDefault') async initializeDefault(signal: AbortSignal): Promise<WorkspaceValue | undefined>

@@ -659,16 +659,6 @@ it('requires Node profile configuration and both execution bootstraps in the pub
   }
 })
 
-it('requires the Inspector Worker, Client chunks, and mirrored DevTools resources in the published payload', () => {
-  const dir = 'packages/experimental/inspector'
-  const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-  expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-  for (const omitted of ['lib/client.*.js', 'lib/worker.js', 'lib/devtools/**']) {
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== omitted) } }))
-      .toEqual([expect.stringContaining('package.json files must be')])
-  }
-})
-
 it('requires both physical Client entries only for opted-in packages', () => {
   for (const dir of ['packages/client/connection', 'packages/api/gateway', 'packages/typert/registry']) {
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']

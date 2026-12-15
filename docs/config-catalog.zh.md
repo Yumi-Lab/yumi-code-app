@@ -135,7 +135,14 @@ export interface Config {
    * @deprecated Create and resume Agents through `ctx.agents`.
    */
   agents?: unknown
+  /** Which engine runs a turn: this loop's own model and tool steps, or the Yumi Code harness as a child process. */
+  engine: AgentEngine
+  /** The harness executable when {@link engine} is `yumi-code`. */
+  harnessCommand: string
 }
+
+/** The engines a turn can run on. */
+export type AgentEngine = 'native' | 'yumi-code'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-loop -->
 
@@ -361,10 +368,8 @@ export interface Config {
 ```ts config-catalog
 /** First-use directory policy for the Host account. */
 export interface Config {
-  /** Override the system Documents directory with a fully qualified path. */
-  documentsDirectory?: string
-  /** Maximum duration of the operating system's Documents lookup. */
-  documentsLookupTimeoutMs?: number
+  /** Fully qualified root under which the default Workspace is created. */
+  workspacesDirectory: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-workspace-controller -->
@@ -1885,120 +1890,6 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-forge-session -->
-
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-experimental-inspector -->
-<a id="deepseek-aidsh-experimental-inspector"></a>
-
-## `@deepseek-ai/dsh-experimental-inspector`
-
-- `inject`: `webServer` · `connection`
-- `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/experimental/inspector/src/index.ts`](../packages/experimental/inspector/src/index.ts)
-
-```ts config-catalog
-/** Host plugin configuration. Fetch capture is enabled by default. */
-export interface Config extends HostPluginConfig {}
-
-/**
- * Configuration consumed by the Host implementation after package-entry validation.
- * A `Volatile` field applies to the running Inspector without restarting its Worker; every other field is fixed when
- * the Worker starts.
- */
-export interface HostPluginConfig extends Omit<InspectorOptions, 'clientOrigins' | LiveOption> {
-  /** Browser origins allowed to open the Client ingest WebSocket. */
-  clientOrigins?: string[]
-  /** Whether to observe calls through `globalThis.fetch`; switching it off keeps the Network records already retained. */
-  captureFetch: Volatile<boolean>
-  /**
-   * Whether to keep a rolling CPU profile of the Host main thread and retain the profile covering each stall;
-   * switching it off drops the retained captures.
-   */
-  profileStalls: Volatile<boolean>
-  /** Host main-thread heartbeat gap, in milliseconds, that counts as a stall. */
-  stallThresholdMs: Volatile<number>
-  /** Host heartbeat and Worker polling interval in milliseconds; smaller than `stallThresholdMs`. */
-  stallHeartbeatIntervalMs: Volatile<number>
-  /** Stall-free profile length, in milliseconds, after which the profile is discarded and restarted. */
-  stallWindowMs: Volatile<number>
-  /** Stall length, in milliseconds, at which the profile is captured while the stall continues. */
-  stallMaxCaptureMs: Volatile<number>
-  /** Captured stall profiles retained for DevTools connections; lowering it evicts the oldest captures. */
-  maxStallProfiles: Volatile<number>
-  /** Whether to register the `inspector-trace` skill, which adds one entry to every Agent's skill catalog. */
-  traceSkill: Volatile<boolean>
-}
-
-/** User-facing Host options; every memory and lifecycle bound is configurable. */
-export interface InspectorOptions {
-  /** Loopback address used by the Worker HTTP and WebSocket endpoint. */
-  readonly host?: '127.0.0.1'
-  /** First port to bind; occupied ports advance until one is available. */
-  readonly port?: number
-  /** Additional exact browser origins admitted to the Client ingest socket. */
-  readonly clientOrigins?: readonly string[]
-  /** Whether to observe calls made through the current global fetch function. */
-  readonly captureFetch?: boolean
-  /** Maximum request-body prefix retained for one fetch. */
-  readonly maxRequestBodyBytes?: number
-  /** Maximum response-body prefix retained for one fetch. */
-  readonly maxResponseBodyBytes?: number
-  /** Maximum raw bytes encoded into one body observation. */
-  readonly maxBodyChunkBytes?: number
-  /** Maximum total request and response body bytes retained by the Worker. */
-  readonly maxJournalBytes?: number
-  /** Maximum active and completed fetch requests retained by the Worker. */
-  readonly maxRetainedRequests?: number
-  /** Maximum encoded bytes accepted in one source transport frame; values below 5121 leave no Cordis snapshot budget and fail. */
-  readonly maxSourceFrameBytes?: number
-  /** Maximum observation records accepted in one source batch. */
-  readonly maxSourceRecordsPerFrame?: number
-  /** Maximum records waiting in one producer queue. */
-  readonly maxQueuedRecords?: number
-  /** Maximum encoded bytes waiting in one producer queue. */
-  readonly maxQueuedBytes?: number
-  /** Maximum time allowed for the Worker to become ready. */
-  readonly startupTimeoutMs?: number
-  /** Grace period before a stopping Worker is terminated. */
-  readonly stopTimeoutMs?: number
-  /** Initial upper bound for randomized Client reconnect delay. */
-  readonly clientReconnectBaseMs?: number
-  /** Maximum upper bound for randomized Client reconnect delay. */
-  readonly clientReconnectMaxMs?: number
-  /** Deadline for one Worker-to-Client Runtime or Sources request. */
-  readonly clientRuntimeTimeoutMs?: number
-  /** Deadline for one non-CDP semantic query. */
-  readonly queryTimeoutMs?: number
-  /** Maximum live object handles retained per Client Runtime session. */
-  readonly maxClientRuntimeObjects?: number
-  /** Maximum descriptors returned by one Client property request. */
-  readonly maxClientRuntimeProperties?: number
-  /** Maximum encoded bytes read for one Client script or source map. */
-  readonly maxClientSourceBytes?: number
-  /** Maximum Context and Fiber nodes retained in one realm snapshot. */
-  readonly maxCordisNodes?: number
-  /** Disconnected Cordis snapshots retained after their live realm closes. */
-  readonly maxDisconnectedCordisTrees?: number
-  /** Whether to keep a rolling CPU profile of the Host main thread and retain the profile covering each stall. */
-  readonly profileStalls?: boolean
-  /** Host main-thread heartbeat gap, in milliseconds, that counts as a stall. */
-  readonly stallThresholdMs?: number
-  /** Host heartbeat and Worker polling interval in milliseconds; smaller than `stallThresholdMs`. */
-  readonly stallHeartbeatIntervalMs?: number
-  /** V8 sampling interval, in microseconds, of the stall profile. */
-  readonly stallSamplingIntervalUs?: number
-  /** Stall-free profile length, in milliseconds, after which the profile is discarded and restarted. */
-  readonly stallWindowMs?: number
-  /** Stall length, in milliseconds, at which the profile is captured while the stall continues. */
-  readonly stallMaxCaptureMs?: number
-  /** Captured stall profiles retained for DevTools connections. */
-  readonly maxStallProfiles?: number
-}
-
-/** Inspector options that the Host plugin reads again on every `loader/volatile-update`. */
-type LiveOption = 'captureFetch' | 'profileStalls' | 'stallThresholdMs' | 'stallHeartbeatIntervalMs' | 'stallWindowMs'
-  | 'stallMaxCaptureMs' | 'maxStallProfiles'
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-inspector -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-experimental-speech-to-text -->
 <a id="deepseek-aidsh-experimental-speech-to-text"></a>
@@ -5040,42 +4931,6 @@ export type PermissionPolicy = 'allow' | 'reject'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-acp -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-claude-code -->
-<a id="deepseek-aidsh-subagent-claude-code"></a>
-
-## `@deepseek-ai/dsh-subagent-claude-code`
-
-- `inject`: `subagents` · `subprocess`
-- `source`: [`packages/subagent/subagent-claude-code/src/index.ts`](../packages/subagent/subagent-claude-code/src/index.ts)
-
-```ts config-catalog
-/** Deployment-owned model, permission, environment, and process-release settings. */
-export interface Config {
-  /** Provider name on `ctx.subagents` (default `claude-code`). */
-  providerName?: string
-  /** Native Claude model fixed for this instance; omitted to inherit Claude settings. */
-  model?: string
-  /**
-   * Explicit environment entries layered over the subprocess seam's
-   * credential-scrubbed parent environment.
-   */
-  env?: Record<string, string>
-  /**
-   * Native non-interactive mode fixed for this Provider instance. Defaults to
-   * `dontAsk`; `acceptEdits` accepts edits, `auto` uses the native classifier,
-   * `plan` returns a plan without approving execution, and
-   * `bypassPermissions` explicitly skips permission checks.
-   */
-  permissionMode?: ClaudeCodePermissionMode
-  /** Grace in milliseconds between Claude Code managed-range termination tiers. */
-  disposeGraceMs?: number
-}
-
-/** Profile-selectable non-interactive Claude Code permission mode. */
-export type ClaudeCodePermissionMode = typeof CLAUDE_CODE_PERMISSION_MODES[number]
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-claude-code -->
-
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-codex -->
 <a id="deepseek-aidsh-subagent-codex"></a>
 
@@ -6682,7 +6537,6 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-sidebar-terminal` | — | [`packages/client/ui-sidebar-terminal/src/index.ts`](../packages/client/ui-sidebar-terminal/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidechat` | `agents` · `sessions` · `sessionProjections` · `sessionController` · `sessionQuery` · `agentDefaultModel` · `workspaceRegistry` · `systemPrompt` | [`packages/experimental/client-ui-sidechat/src/index.ts`](../packages/experimental/client-ui-sidechat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-skill` | — | [`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts) |
-| `@deepseek-ai/dsh-client-ui-slot-inspector` | — | [`packages/experimental/client-ui-slot-inspector/src/index.ts`](../packages/experimental/client-ui-slot-inspector/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-slots` | — | [`packages/client/ui-slots/src/index.js`](../packages/client/ui-slots/src/index.js) |
 | `@deepseek-ai/dsh-client-ui-subagent` | — | [`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-tool` | — | [`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts) |

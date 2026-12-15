@@ -2135,31 +2135,6 @@
     "aafd1ae91cc981b5298589605c6694b6b1f1e1e99b9fd3a0d9fb7d1dc947c1bd": 1,
     "be981d37c128325923051cc527aef4abf36a458ba669257cd6a3668023412926": 1
   },
-  "packages/experimental/inspector/src/client/cdp/objects.ts": {
-    "9df48ba9af1e51c562217ff636e95c2f1d649167da4273eb8fc17a519fcdbd28": 1
-  },
-  "packages/experimental/inspector/src/worker/bridge/endpoint.ts": {
-    "b575515ce4e18c0a9a3832f90c9f9ab58e46ab7ee0138a4666788b749f3651a9": 1
-  },
-  "packages/experimental/inspector/src/worker/cdp/domains/debugger/session.ts": {
-    "4d5929184f461c0fe806186f11a5844dd04c94f4cd32a2bf04ee8617f2797055": 1
-  },
-  "packages/experimental/inspector/src/worker/cdp/domains/runtime/cdp-params.ts": {
-    "9fb75f49909c1e97956b3de30dbaa17abe66a301d4b910db9e78095ee69ed8d3": 1
-  },
-  "packages/experimental/inspector/src/worker/realms/host/debugger.ts": {
-    "4702239eaf52074d6fc2616a33447bee6c055875201d3bafc0a2982e4d1f10da": 1
-  },
-  "packages/experimental/inspector/tests/client-sources.client.spec.ts": {
-    "6b8126bab751df74400abc720bda168d03c5f0b25b92977d2fa5513cceaaf43b": 1
-  },
-  "packages/experimental/inspector/tests/plugin-routes.host.spec.ts": {
-    "5631ac59c661f6e698d1c18e0bac0e0f2a12e8d760771006e815c142ba93bf31": 1,
-    "f414d57b5c76800f9709cdd8f33fd72778593e0cedff9266c6a8a7168f2b791d": 1
-  },
-  "packages/experimental/inspector/tests/plugin.client.spec.ts": {
-    "6b8126bab751df74400abc720bda168d03c5f0b25b92977d2fa5513cceaaf43b": 1
-  },
   "packages/experimental/liveshare-protocol/src/tunnel-protocol.ts": {
     "0e57ea5c228e4eee8b4ecf7bb3e8032bd024c80d725247ba0c7365078210c869": 1
   },
