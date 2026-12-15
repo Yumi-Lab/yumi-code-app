@@ -1,6 +1,6 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "Yumi Code",
+  "short_name": "Yumi Code",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
