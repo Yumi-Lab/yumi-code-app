@@ -92,7 +92,7 @@ describe('installer preparation preserves application dependencies', () => {
       })
       const appInfo = new AppInfo(metadataPackager, undefined)
       expect(appInfo.companyName).toBe('Yumi Lab')
-      expect(appInfo.copyright).toBe(`Copyright © ${new Date().getFullYear()} Yumi Code`)
+      expect(appInfo.copyright).toBe('Copyright © Yumi Lab')
       if (platform === 'win32') {
         expect(expandMacro(config.nsis.uninstallDisplayName, null, appInfo, {}, false)).toBe('Yumi Code')
         expect(config.nsis.installerLanguages).toEqual(readInstallerLocales().map(locale => locale.id))
