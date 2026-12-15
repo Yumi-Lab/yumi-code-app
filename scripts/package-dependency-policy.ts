@@ -161,18 +161,16 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   ],
   // appendPluginRecord writes through the Session class's private log; pluginRecordOf is stateless.
   // The DeepSeek chat importer validates its seed with the installed Session log validation before storing it.
-  '@deepseek-ai/dsh-session-store': ['appendPluginRecord', 'pluginRecordOf', 'validateSessionLog'],
+  '@deepseek-ai/dsh-session-store': ['appendPluginRecord', 'pluginRecordOf'],
   '@deepseek-ai/dsh-session-persistence': ['SessionPersistenceNotFoundError'],
   // The side conversation's fork matches a missing source with `instanceof` against the installed query's error class.
   '@deepseek-ai/dsh-session-query': ['SessionQueryError'],
   // Imported titles follow the installed title service's normalization.
-  '@deepseek-ai/dsh-session-title': ['normalizeSessionTitle'],
   // Error classes have instance identity; CUA and Liveshare throw the registry's own copy so `instanceof` against it matches.
   '@deepseek-ai/dsh-tools': ['defineTool', 'ToolArgsError', 'ToolContextUnavailableError', 'RUN_CODE_NAME'],
   // Readers recognize a deadline's TimeoutReason only by `instanceof` against their own copy.
   '@deepseek-ai/dsh-timeout': ['deadline', 'timeoutOf'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
-  '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

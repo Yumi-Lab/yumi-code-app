@@ -102,10 +102,6 @@
       "@deepseek-ai/dsh-client-ui-office-frame-forwarding": ["./packages/experimental/client-ui-office-frame-forwarding/src/index.ts"],
       "@deepseek-ai/dsh-client-ui-office-frame-forwarding/client": ["./packages/experimental/client-ui-office-frame-forwarding/src/client/index.ts"],
       "@deepseek-ai/dsh-otel": ["./packages/telemetry/otel/src"],
-      "@deepseek-ai/dsh-client-ui-account-notifications": ["./packages/client/ui-account-notifications/src/index.ts"],
-      "@deepseek-ai/dsh-client-ui-account-notifications/client": ["./packages/client/ui-account-notifications/src/client/index.ts"],
-      "@deepseek-ai/dsh-client-ui-settings-account": ["./packages/client/ui-settings-account/src/index.ts"],
-      "@deepseek-ai/dsh-client-ui-settings-account/client": ["./packages/client/ui-settings-account/src/client/index.ts"],
       "@deepseek-ai/dsh-api-gateway/stream-protocol": ["./packages/api/gateway/src/stream-protocol.ts"],
       "@deepseek-ai/dsh-deepseek-account": ["./packages/account/deepseek-account/src/index.ts"],
       "@deepseek-ai/dsh-deepseek-account/types": ["./packages/account/deepseek-account/src/types.ts"],
@@ -532,8 +528,6 @@
       // session-log-export lives under session-query/, so the generated aliases map only its
       // bare name; the browser half needs this explicit subpath for source-mode dynamic imports.
       "@deepseek-ai/dsh-session-log-export/client": ["./packages/session-query/session-log-export/src/client"],
-      "@deepseek-ai/dsh-deepseek-chat-import/client": ["./packages/account/deepseek-chat-import/src/client/index.ts"],
-      "@deepseek-ai/dsh-deepseek-chat-import/types": ["./packages/account/deepseek-chat-import/src/types.ts"],
       "@deepseek-ai/dsh-session-auto-resume/client": ["./packages/experimental/session-auto-resume/src/client/index.ts"],
       "@deepseek-ai/dsh-session-auto-resume/types": ["./packages/experimental/session-auto-resume/src/types.ts"],
       "@deepseek-ai/dsh-compaction-image-offload/projection": ["./packages/compaction/compaction-image-offload/src/projection.ts"],
@@ -583,7 +577,6 @@
       "@deepseek-ai/dsh-cua-animations": ["./packages/computer-use/cua-animations/src"],
       "@deepseek-ai/dsh-cua-mcp": ["./packages/computer-use/cua-mcp/src"],
       "@deepseek-ai/dsh-deepseek-auth": ["./packages/account/deepseek-auth/src"],
-      "@deepseek-ai/dsh-deepseek-chat-import": ["./packages/account/deepseek-chat-import/src"],
       "@deepseek-ai/dsh-deepseek-llm-api-extensions": ["./packages/llm/deepseek-llm-api-extensions/src"],
       "@deepseek-ai/dsh-deliverable-file-references": ["./packages/deliverables/deliverable-file-references/src"],
       "@deepseek-ai/dsh-deque": ["./packages/util/deque/src"],

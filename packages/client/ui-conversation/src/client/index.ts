@@ -114,6 +114,14 @@ declare module '@deepseek-ai/cordis' {
     conversation: import('./service.ts').IConversation
     /** Target-neutral Conversation registries and per-Session assembly. */
     uiConversation: import('./conversation/assembly.ts').UiConversation
+    /**
+     * Optional entry to an account sign-in dialog, offered by conversation plugins while a provider is present.
+     * No shipped plugin provides it today; consumers hide their sign-in action without it.
+     */
+    accountSignIn: {
+      /** Show the sign-in dialog; call it from the user's click so the browser can open a tab. */
+      open(): void
+    }
   }
 }
 

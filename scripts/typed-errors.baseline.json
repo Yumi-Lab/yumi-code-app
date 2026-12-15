@@ -1111,14 +1111,6 @@
     "98e4a66e60f9a99b6e5749192bab3a82486f4575ecc9837d0e504e6fd43fbc85": 2,
     "a952116fd1b48ee1a652bd47a2281809ca713ebf56621e514e23380a395b8389": 1
   },
-  "packages/client/ui-account-notifications/src/client/AccountNotifications.tsx": {
-    "d7fdf75d0e4bf390f7ab1e58822f58301cf22750b61086356e595b86980b05e5": 1
-  },
-  "packages/client/ui-account-notifications/src/client/index.ts": {
-    "30c0e18da8a914cde0d2351d92ca404ddb59571a2c604f5f0ecf87b71d67cd4d": 1,
-    "3dfeab7281cac561b62e4d495f15c2e7900cd2d3d8c089ec0a311cf0565ad0e7": 1,
-    "46c1c1de44bdd16fd2a0778e796be9fcfc6d5dac48b37ba1a290a9aa4d6e419d": 1
-  },
   "packages/client/ui-action-cards/src/client/registry.ts": {
     "ba378542064ab45150144b7f5ae611ba70be2089420b0ec3c3abd265a892eccc": 1
   },
@@ -1572,24 +1564,6 @@
     "725d41d07e05d8b0b2d16a8bc51e5f35eba0bc66b8b2e14da098f3b0c3348511": 1,
     "d21df02d10954e12110a1f191d89b5efb4374655e05d5b21b457506a3da6771c": 1,
     "ebd1efe084d7b0d21ae4ef264bd4400e218acfee1386de4de6f22d92bb7b5b05": 1
-  },
-  "packages/client/ui-settings-account/src/client/client-metadata.ts": {
-    "6372d30fd0ebed730886eca0b3692d869cb5a342063888088f1f784035bb8423": 1
-  },
-  "packages/client/ui-settings-account/src/client/index.ts": {
-    "180517228ac87fdf0f496e0f7f8195a9aa258cf087fadc363b378c2b85c7e708": 1,
-    "24a054f330c288cc0df749786fe882a497032c39f3caff8b5c682996f6709a81": 1,
-    "59cef52d2487b2b974bca904bbfb1f2098bfdec9ef595afd982698b2512fcecd": 1,
-    "a292d6d3177d020071f34a1cba775aaa75005ee186efb228b1a7bbc57f1ec8e2": 1,
-    "aa6523e43af2a7be98b91f41c3f74be175a4633a4852330b624d20e527f0e5df": 1,
-    "f64ca606650013febfb9be2834e37ec54278de60ae436f3bda09d68272f13313": 1
-  },
-  "packages/client/ui-settings-account/src/client/onboarding-credentials.ts": {
-    "b3e930039221524d911cf10e346c1ab28300dcbfb0de61aab997ecd9d20cc26a": 1
-  },
-  "packages/client/ui-settings-account/src/client/onboarding-state.ts": {
-    "25848e610dc800bf4e40c072c92d9ca3ce0ffe18d1e227d44d3f91842370bb2e": 1,
-    "7ca69c4f4b46854c69359e3a5648f439d57ef5340c2a866c0df56183a29e8bf3": 1
   },
   "packages/client/ui-settings-models/src/client/DeepSeekOnboardingDialog.tsx": {
     "44a78074e9c266984786c37cd7e6b1b3784ae22f4ee9bf49fb91421cf6bba981": 1

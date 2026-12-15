@@ -125,7 +125,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   sandboxPolicy: 'sandbox.md',
   ssh: 'ssh.md',
   sessionPersistence: 'persistence.md',
-  deepseekChatImport: 'persistence.md',
   sessionQuery: 'session-query.md',
   sessionAutoResume: 'session.md',
   sidechat: 'session.md',
@@ -239,12 +238,11 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   commandUi: 'client-side interface-typed browser service — packages/client/ui-commands/README.md owns the API',
   fileDrag: 'client-side file preparation and transfer service — packages/client/ui-file-drag/README.md owns the API',
   feedbackUi: 'client-side feedback dialog service — packages/client/ui-message-feedback/README.md owns the API',
-  accountUi: 'client-side shared account state — packages/client/ui-settings-account/README.md owns the API',
   conversation: 'client-side interface-typed browser service — packages/client/ui-conversation/README.md owns the API',
   layout: 'client-side interface-typed browser service — packages/client/ui-layout/README.md owns the API',
   pluginNavigation: 'client-side bundle navigation — packages/client/ui-plugin-manager/README.md owns the API',
   pluginChanges: 'client-side read-only management activity — packages/client/ui-plugin-manager/README.md owns the API',
-  accountSignIn: 'client-side account sign-in entry — packages/client/ui-settings-account/README.md owns the API',
+  accountSignIn: 'client-side optional account sign-in entry — packages/client/ui-conversation/README.md owns the API',
   locale: 'client-side interface-typed browser service — packages/client/locale/README.md owns the API',
   modelDirectories: 'client-side interface-typed browser service — packages/client/ui-model-selection/README.md owns the API',
   modules: 'client-side interface-typed browser service — packages/client/modules/README.md owns the API',
@@ -328,8 +326,6 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
  * exemption cannot mask another declaration in that scope.
  */
 export const EVENT_WALK_EXEMPTIONS: Record<string, string> = {
-  'account-ui/change': 'client-side account lifecycle signal — packages/client/ui-settings-account/README.md owns the API',
-  'account-ui/refresh': 'client-side account refresh signal — packages/client/ui-settings-account/README.md owns the API',
   'workspace/archive-notice': 'client-face archive follow-up copy — packages/client/ui-workspace/README.md owns the API',
   'workspace/archive-followup-failed': 'client-face archive follow-up failure — packages/client/ui-workspace/README.md owns the API',
   'workspace/archive-followup-settled': 'client-face archive follow-up settlement — packages/client/ui-workspace/README.md owns the API',
@@ -1307,7 +1303,6 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ToolExecHost: 'packages/experimental/tool-exec-host/README.md',
   ToolExecHostSelection: 'packages/experimental/tool-exec-host/README.md',
   RecommendationDetails: 'packages/extensions/plugin-recommendations/README.md',
-  DeepseekChatImportLimits: 'upload limits returned to the browser are owned by packages/account/deepseek-chat-import/src/types.ts',
   SidechatArchiveUnusedRequest: 'side conversation unused-archive request is owned by packages/experimental/client-ui-sidechat/README.md and src/types.ts',
   SidechatArchiveUnusedValue: 'side conversation unused-archive value is owned by packages/experimental/client-ui-sidechat/README.md and src/types.ts',
   SidechatForkRequest: 'side conversation fork request is owned by packages/experimental/client-ui-sidechat/README.md and src/types.ts',
