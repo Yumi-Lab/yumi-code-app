@@ -139,6 +139,7 @@ export function animatorBuild(
   check: (script: string) => AnimatorToolchainCheck = script => spawnSync(process.execPath, [script, '--check-toolchain'], { encoding: 'utf8' }),
 ): { readonly build: boolean; readonly warning?: string } {
   if (platform !== 'darwin' && platform !== 'win32') return { build: false }
+  if (process.env.YUMI_SKIP_ANIMATOR === '1') return { build: false, warning: 'build: animator skipped (YUMI_SKIP_ANIMATOR)' }
   const { status, stderr } = check(resolve(root, ANIMATOR_PACKAGE, 'native/build.mjs'))
   if (status === 0) return { build: true }
   if (status !== 2) throw new Error(`build: the Computer Use animator toolchain check failed (${String(status)}): ${stderr.trim()}`)
