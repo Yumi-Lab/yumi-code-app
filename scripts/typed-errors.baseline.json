@@ -5755,26 +5755,6 @@
     "d95c07671a16940fc51edafdcff3bdb86f75c12432656f3b9a78e1a6dd47b241": 1,
     "f36a6cdcf937c0ed0064135d66a6109c45a24b52542463a7bc85ee84535d0719": 1
   },
-  "packages/subagent/subagent-claude-code/src/index.ts": {
-    "492dd08a5f87f3f82e3af56b7a645e5f05b6fe37e383735ee3ea7bd45288eabb": 1,
-    "6dec196ac3a2e20cce0c8622eebd8f3be2f52e4b5c223571ef72e065c0b9e650": 1
-  },
-  "packages/subagent/subagent-claude-code/src/process.ts": {
-    "076910dc0dfd44aea3e205022322b5eca48b253fa57a4064d77266bf8002a624": 1,
-    "da88a5eacb8829d4fb29940e36c3ea5685d257de67d0364542a7c807fc6332d2": 1
-  },
-  "packages/subagent/subagent-claude-code/src/run.ts": {
-    "076910dc0dfd44aea3e205022322b5eca48b253fa57a4064d77266bf8002a624": 1,
-    "188ccaac296729e307264fb41d10b417ebda5b44687c2e1dba3b14aae725bd4b": 1,
-    "4c2a04b9da78a43d1bd6c51863abe3ca8563ae133894ed078b5acdcdea83db9f": 1,
-    "597a1f4b89e741bebc1e41af3d1d309bdba361700817a251ea6c864a1926d697": 4,
-    "861d522012db22bae0331c9dc5d96bb4b1d6a299f9f7eea2ec45f40ff31e8398": 1,
-    "9c91523296408c94fa581e79dd6717f3b74308fca7d29492c527a2a8d8cbcc0c": 1,
-    "a2030454e5a506ed7378f1a8ca2aa5f34b7611992f8246e225fbd5180a98db93": 2,
-    "de330d0e1b4b2e9b496296fa569f372c09db92080c3811ae3466db70bf1ad99e": 2,
-    "e29636ed4d0d97faedcc7efad29035f4a03e06e2fbb33d35ba3efa19838cc7d9": 1,
-    "e6d9923b7de77003ef579cc9aba24cb923c5c847cb6a7e59fdb734ef328d5d2f": 1
-  },
   "packages/subagent/subagent-codex/src/index.ts": {
     "579aa664b005a0f25631b296ec5feff40ee5df3f10726e0152255a7451b6731c": 1,
     "671222d47783ba02ce942961e31dcf8dd7bd274a98b7c251dd864e69915d7ffc": 1

@@ -49,7 +49,6 @@ const WEB_BUNDLE = join(REPO_ROOT, 'packages/bundle/web-app')
 const WEB_PATCHES = bundlePatchPaths(WEB_BUNDLE, (JSON.parse(readFileSync(join(WEB_BUNDLE, 'package.json'), 'utf8')) as { dsh: { bundle: { patch: string[] } } }).dsh.bundle)
 const webPatches = (label: string): PatchOptions[] => WEB_PATCHES.flatMap(file => loadOverlayPatches(label, file))
 const CODEX_PACKAGE_DIR = join(REPO_ROOT, 'packages/subagent/subagent-codex')
-const CLAUDE_CODE_PACKAGE_DIR = join(REPO_ROOT, 'packages/subagent/subagent-claude-code')
 /** The installation anchor whose dependency surface the runtime resolution mirrors. */
 const INSTALL_ANCHOR = join(REPO_ROOT, 'apps/cli/package.json')
 const MINIMAL_PROMPT = 'You are a helpful software engineer assistant.'
@@ -924,9 +923,9 @@ describe('preset-selected delegation through the Web Loader', () => {
 })
 
 describe.each(['web', 'desktop'] as const)('%s native subagent bundles', (surface) => {
-  const products = ['codex', 'claude-code'] as const
+  const products = ['codex'] as const
   type Product = typeof products[number]
-  const packageDir = (product: Product): string => (product === 'codex' ? CODEX_PACKAGE_DIR : CLAUDE_CODE_PACKAGE_DIR)
+  const packageDir = (_product: Product): string => CODEX_PACKAGE_DIR
   const toolName = (product: Product): string => `subagent_${product.replaceAll('-', '_')}`
 
   async function bootSelected(installed: readonly Product[], extra: PatchOptions[] = []): Promise<Context> {
@@ -943,11 +942,11 @@ describe.each(['web', 'desktop'] as const)('%s native subagent bundles', (surfac
       setup: owner => productCtx.agentPresets.mount(owner, preset).then(() => undefined),
     })
     try {
-      return (await toolNames(productCtx, handle.agent)).filter(name => /(?:subagent|custom)_(?:codex|claude_code)$/.test(name))
+      return (await toolNames(productCtx, handle.agent)).filter(name => /(?:subagent|custom)_codex$/.test(name))
     } finally { await handle.dispose() }
   }
 
-  it.each([[[]], [['codex']], [['claude-code']], [['codex', 'claude-code']]] as Array<[Product[]]>)(
+  it.each([[[]], [['codex']]] as Array<[Product[]]>)(
     'adds the selected %j delegation tools to every preset as global tools', async (installed) => {
       const productCtx = await bootSelected(installed)
       const spawn = vi.spyOn(productCtx.subprocess, 'spawn')
@@ -973,26 +972,6 @@ describe.each(['web', 'desktop'] as const)('%s native subagent bundles', (surfac
         await productCtx.fiber.dispose()
       }
     }, 120_000)
-
-  it('keeps provider identities and applies later Host row overrides', async () => {
-    const providerConfig = { model: 'adoption-model', env: { DSH_NATIVE_ADOPTION: 'preserved' } }
-    const productCtx = await bootSelected(products, [
-      ...products.map(product => ({ id: `subagent-${product}`, config: providerConfig })),
-      { id: 'tool-subagent-codex', disabled: true },
-      { id: 'tool-subagent-claude-code', config: {
-        provider: 'claude-code', toolName: 'custom_claude_code', maxDepth: 'provider-managed',
-      } },
-    ])
-    try {
-      for (const product of products) {
-        expect([...productCtx.loader.entries()].find(entry => entry.options.id === `subagent-${product}`)?.options.config)
-          .toMatchObject(providerConfig)
-      }
-      for (const preset of ['standard', 'ptc', 'minimal']) {
-        expect(await presetTools(productCtx, preset)).toEqual(['custom_claude_code'])
-      }
-    } finally { await productCtx.fiber.dispose() }
-  }, 120_000)
 })
 
 describe('the standard preset documentation skill', () => {
