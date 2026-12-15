@@ -29,6 +29,7 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionSeq, TurnEndReason, UserMessage } from '@deepseek-ai/dsh-session'
 import type { AssistantStreamAttempt } from './assistant-stream.ts'
+import { HARNESS_DEFAULT_MODEL } from './harness-models.ts'
 
 /** The harness's executable name, resolved through PATH unless the profile gives a path. */
 export const DEFAULT_HARNESS_COMMAND = 'yumi-code'
@@ -106,11 +107,14 @@ function tokenUsage(usage: HarnessUsage): TokenUsage {
   }
 }
 
-/** The harness arguments for one turn: print mode, stream-json, the session to resume or create, cwd and model. */
+/**
+ * The harness arguments for one turn: print mode, stream-json, the session to resume or create, cwd and model.
+ * The default model passes no --model, so the harness picks its own.
+ */
 export function harnessArgs(sessionId: string, cwd: string, model: string, prompt: string): string[] {
   const id = sessionId.startsWith(SESSION_ID_PREFIX) ? sessionId.slice(SESSION_ID_PREFIX.length) : sessionId
   return ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--inject-stdin',
-    '--session', id, '--cwd', cwd, '--model', model, '--', prompt]
+    '--session', id, '--cwd', cwd, ...model === HARNESS_DEFAULT_MODEL ? [] : ['--model', model], '--', prompt]
 }
 
 /** One open step: its live attempt, the blocks the harness delivered, and its tool calls. */

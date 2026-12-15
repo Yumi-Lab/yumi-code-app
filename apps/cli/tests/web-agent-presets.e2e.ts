@@ -122,6 +122,8 @@ async function bootWeb(
     // back on the next run, so a stored document from any other build decides
     // this test's boot.
     { id: 'storage-json', config: { root: storageRoot } },
+    // Turns run on the in-process loop against this file's scripted model; the shipped engine is the Yumi Code harness.
+    { id: 'agent-loop', config: { engine: 'native' } },
     // Fixed Session IDs must stay inside this boot's temporary profile root.
     { id: 'session-persistence-jsonl', config: { root: join(profileHome, 'sessions') } },
     { id: 'attachment-local', config: { dshHome: profileHome } },

@@ -87,8 +87,8 @@
     - id: agent-default-model
       name: '@deepseek-ai/dsh-agent-default-model'
       config:
-        provider: deepseek-official
-        model: deepseek-flash
+        provider: yumi-code
+        model: default
 
     - id: jobs
       name: '@deepseek-ai/dsh-jobs-local'
@@ -522,8 +522,11 @@
 
     # Registers the Agent factory; application plugins and clients create Agents
     # through ctx.agents.
+    # Turns run on the Yumi Code harness binary (yumi-code on PATH): it owns the model calls, prompt and tools.
     - id: agent-loop
       name: '@deepseek-ai/dsh-agent-loop'
+      config:
+        engine: yumi-code
 
     # The sandboxed filesystem provider. `cwd` defaults to `process.cwd()`; an
     # overlay can pin another workspace.

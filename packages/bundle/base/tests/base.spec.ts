@@ -27,7 +27,8 @@ describe('dsh-base bundle', () => {
       patch => patch.insert ?? [],
     )
     expect(rows.length).toBeGreaterThan(50)
-    expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
+    expect(rows.find(row => row.id === 'agent-loop')?.config).toEqual({ engine: 'yumi-code' })
+    expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({ provider: 'yumi-code', model: 'default' })
     // Nothing leaves the machine: no OTel export, no session-log upload.
     for (const id of ['otel', 'session-telemetry-otel', 'session-log-deepseek']) {
       expect(rows.filter(row => row.id === id)).toHaveLength(0)

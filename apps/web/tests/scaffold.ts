@@ -615,9 +615,13 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...options.profile?.hmr === false ? [{ id: 'hmr', disabled: true }] : [],
     { id: 'session-log-deepseek', config: { enabled: false } },
     { id: 'ui-plugin-manager', config: { registryProbeEnabled: false } },
-    ...mode === 'record' || options.deepSeekMissingCredential === true
+    ...mode === 'record'
       ? []
-      : [{ id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
+      // The keyless lane is DeepSeek's first run without a key. The shipped default is now the Yumi Code harness, so
+      // the lane selects the DeepSeek model the base bundle used to ship as its default.
+      : [{ id: 'agent-default-model', config: options.deepSeekMissingCredential === true
+        ? { provider: 'deepseek-official', model: 'deepseek-flash' }
+        : { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
     ...extraOverlayPatches,
     { id: 'agent-preset-registry', config: { default: 'standard' } },
     { id: 'session-persistence-jsonl', config: { root: persistenceRoot } },

@@ -10,6 +10,9 @@ import { LlmAdapter, LlmError, type GenerateOptions, type LlmModelInfo, type Str
 /** The provider route the picker shows for the harness's models. */
 export const HARNESS_PROVIDER = 'yumi-code'
 
+/** The model id that leaves the choice to the harness: the turn runs without --model, on the harness's own default. */
+export const HARNESS_DEFAULT_MODEL = 'default'
+
 const run = promisify(execFile)
 
 /** `yumi-code models --json`, as far as the catalog reads it. */
@@ -17,13 +20,10 @@ interface HarnessModels {
   providers?: { name?: string; refs?: string[] }[]
 }
 
-/** Parse the harness's model listing into catalog entries, one per model reference. */
+/** Parse the harness's model listing into catalog entries: the harness default first, then one per model reference. */
 export function harnessModelInfos(listing: HarnessModels): LlmModelInfo[] {
-  return (listing.providers ?? []).flatMap(provider => (provider.refs ?? []).map(ref => ({
-    provider: HARNESS_PROVIDER,
-    id: ref,
-    name: ref,
-  })))
+  const refs = (listing.providers ?? []).flatMap(provider => provider.refs ?? [])
+  return [HARNESS_DEFAULT_MODEL, ...refs].map(ref => ({ provider: HARNESS_PROVIDER, id: ref, name: ref }))
 }
 
 export class HarnessModelsAdapter extends LlmAdapter {
