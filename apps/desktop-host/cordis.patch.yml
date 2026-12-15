@@ -1,4 +1,5 @@
 - insert:
+    # Off: it fetches its settings from harness.deepseek.com at every launch. Yumi Code reads its settings locally.
     - id: remote-config
       name: '@deepseek-ai/dsh-remote-config'
-      disabled: false
+      disabled: true
