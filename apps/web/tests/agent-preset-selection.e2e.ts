@@ -27,8 +27,14 @@ import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { openSettings,
-  COMPOSER_PRESET_NOTICE_DISMISSED_KEY, connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft,
+import {
+  openSettings,
+  COMPOSER_PRESET_NOTICE_DISMISSED_KEY,
+  connectFreshWorkspace,
+  newEnglishPage,
+  saveFailureShot,
+  writeComposerDraft,
+  savedClientStateEntry,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -390,8 +396,7 @@ describe('web e2e: agent-preset selection', () => {
 
     // The current Session is still the Workspace's only blank, so New Session names it for
     // reuse and the Host runs it under the reset default instead of its kept Minimal mode.
-    const currentSessionId = await page.evaluate(() =>
-      (JSON.parse(localStorage.getItem('dsh.sessions.current') ?? '{}') as { sessionId?: string }).sessionId)
+    const currentSessionId = (JSON.parse(savedClientStateEntry(page, 'dsh.sessions.current') ?? '{}') as { sessionId?: string }).sessionId
     expect(currentSessionId).toBeDefined()
     const creation = page.waitForResponse('**/api/session/create')
     await page.getByRole('button', { name: 'New session', exact: true }).last().click()
@@ -468,7 +473,7 @@ it('shows the composer preset notice in each Session that can still choose, unti
     const chip = page.getByRole('button', { name: 'Agent preset: Standard mode', exact: true })
     const notice = page.getByRole('note', { name: COMPOSER_NOTICE_TITLE })
     const editor = page.locator('[data-composer-input][contenteditable="true"]').first()
-    const stored = () => page.evaluate(key => localStorage.getItem(key), COMPOSER_PRESET_NOTICE_DISMISSED_KEY)
+    const stored = () => savedClientStateEntry(page, COMPOSER_PRESET_NOTICE_DISMISSED_KEY)
     const open = async (row: Locator, text: string): Promise<void> => {
       await row.click()
       await page.getByText(text, { exact: true }).waitFor({ timeout: 15_000 })
@@ -494,7 +499,7 @@ it('shows the composer preset notice in each Session that can still choose, unti
     await notice.click()
     await notice.waitFor({ state: 'detached', timeout: 15_000 })
     expect(await editor.evaluate(element => element === document.activeElement)).toBe(true)
-    expect(await stored()).toBeNull()
+    expect(stored()).toBeNull()
 
     // Neither was a dismissal: a reload shows the notice again, and its close button ends it for every Session.
     await page.reload({ waitUntil: 'load' })
@@ -502,7 +507,7 @@ it('shows the composer preset notice in each Session that can still choose, unti
     await notice.waitFor({ timeout: 15_000 })
     await notice.getByRole('button', { name: 'Close', exact: true }).click()
     await notice.waitFor({ state: 'detached', timeout: 15_000 })
-    expect(await stored()).toBe('true')
+    await expect.poll(stored).toBe('true')
     await page.reload({ waitUntil: 'load' })
     // The chip renders with or without its notice, so the chip alone shows the notice stayed away.
     await chip.waitFor({ timeout: 30_000 })
@@ -555,7 +560,7 @@ it('offers a started Session that records no preset its choice in the composer u
     await chip('Minimal mode').waitFor({ timeout: 15_000 })
     // A pick from the chip dismisses the notice for good.
     expect(await notice.count()).toBe(0)
-    expect(await page.evaluate(key => localStorage.getItem(key), COMPOSER_PRESET_NOTICE_DISMISSED_KEY)).toBe('true')
+    await expect.poll(() => savedClientStateEntry(page, COMPOSER_PRESET_NOTICE_DISMISSED_KEY)).toBe('true')
     expect(presets.presetForSession(agent.session)).toBe('minimal')
     expect(presets.composedPreset(agent.ctx)).toBe('minimal')
     // The pick can still change, and the composer stays the one place that names it.

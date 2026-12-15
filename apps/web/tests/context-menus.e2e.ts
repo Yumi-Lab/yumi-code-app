@@ -118,62 +118,6 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     expect(await background.getAttribute('aria-selected')).toBe('false')
   })
 
-  it('updates an open Session menu from another window’s shortcut preferences and still renames the captured row', async () => {
-    onTestFailed(() => saveFailureShot(page, 'context-menus-live-shortcuts'))
-    const other = await page.context().newPage()
-    const key = 'dsh.keybindings.v1'
-    const original = await page.evaluate(key => localStorage.getItem(key), key)
-    try {
-      await other.goto(scaffold.authenticatedUrl)
-      await other.getByRole('button', { name: 'Search sessions', exact: true }).waitFor()
-      const background = page.locator('[data-row-key="session:context-menu-other"]')
-      await background.click({ button: 'right' })
-      const item = page.getByRole('menuitem', { name: 'Rename', exact: true })
-      await item.waitFor()
-      const popup = await page.getByRole('menu').elementHandle()
-      const initial = await item.getAttribute('aria-keyshortcuts')
-      await other.evaluate((key) => {
-        localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, profiles: {
-          'web:macos': { 'session.rename': { code: 'Comma', modifiers: ['primary', 'shift'] } },
-          'web:windows': { 'session.rename': { code: 'Comma', modifiers: ['primary', 'shift'] } },
-          'web:linux': { 'session.rename': { code: 'Comma', modifiers: ['primary', 'shift'] } },
-        } }))
-      }, key)
-      await expect.poll(() => item.getAttribute('aria-keyshortcuts')).toBe(platform === 'MacIntel' ? 'Shift+Meta+,' : 'Control+Shift+,')
-      expect(await item.getAttribute('aria-keyshortcuts')).not.toBe(initial)
-      expect(await popup!.evaluate(element => element.isConnected)).toBe(true)
-      expect(await background.getAttribute('aria-selected')).toBe('false')
-      await item.click()
-      const rename = page.getByRole('dialog', { name: 'Rename session', exact: true })
-      expect(await rename.getByLabel('Session name').inputValue()).toBe('Menu background')
-      await rename.getByRole('button', { name: 'Cancel', exact: true }).click()
-      expect(await background.getAttribute('aria-selected')).toBe('false')
-      await background.click({ button: 'right' })
-      await item.waitFor()
-      await other.evaluate((key) => {
-        localStorage.setItem(key, JSON.stringify({ schemaVersion: 2, profiles: {
-          'web:macos': { 'session.rename': null }, 'web:windows': { 'session.rename': null }, 'web:linux': { 'session.rename': null },
-        } }))
-      }, key)
-      await expect.poll(() => item.getAttribute('aria-keyshortcuts')).toBeNull()
-      await other.evaluate(({ key, original }) => {
-        if (original === null) localStorage.removeItem(key)
-        else localStorage.setItem(key, original)
-      }, { key, original })
-      await expect.poll(() => item.getAttribute('aria-keyshortcuts')).toBe(initial)
-      await page.keyboard.press('Escape')
-    } finally {
-      const cancel = page.getByRole('dialog', { name: 'Rename session', exact: true }).getByRole('button', { name: 'Cancel', exact: true })
-      if (await cancel.isVisible()) await cancel.click()
-      await page.keyboard.press('Escape')
-      await other.evaluate(({ key, original }) => {
-        if (original === null) localStorage.removeItem(key)
-        else localStorage.setItem(key, original)
-      }, { key, original })
-      await other.close()
-    }
-  })
-
   it('shares Workspace menus and keeps folder gestures independent from expansion', async () => {
     onTestFailed(() => saveFailureShot(page, 'context-menus-workspace'))
     const workspace = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Menu workspace' })

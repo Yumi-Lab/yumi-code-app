@@ -8,7 +8,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, savedClientState, startWithClientStateDefault } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/workspace-recency', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
@@ -65,14 +65,11 @@ describe('web e2e: workspace recency', () => {
     })
     await page.clock.setFixedTime(now)
     tripwire = watchConsole(page)
-    await page.addInitScript(({ account, ids }) => {
-      if (localStorage.getItem('dsh.workspace.view.v5') !== null) return
-      localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: ids[0] }))
-      localStorage.setItem('dsh.workspace.view.v5', JSON.stringify({
-        groupBy: 'workspace', orderBy: 'updated', groupExpansion: { [account]: true },
-        sessionOrderByAccount: { [account]: [...ids].reverse(), __flat_session_order__: [...ids].reverse() },
-      }))
-    }, { account: workspace.id, ids })
+    await startWithClientStateDefault(page, 'dsh.sessions.current', JSON.stringify({ sessionId: ids[0] }))
+    await startWithClientStateDefault(page, 'dsh.workspace.view.v5', JSON.stringify({
+      groupBy: 'workspace', orderBy: 'updated', groupExpansion: { [workspace.id]: true },
+      sessionOrderByAccount: { [workspace.id]: [...ids].reverse(), __flat_session_order__: [...ids].reverse() },
+    }))
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
   })
@@ -136,13 +133,14 @@ describe('web e2e: workspace recency', () => {
     await page.getByRole('button', { name: `New session in ${workspaceTitle}` }).click()
     await pick('In one list')
     await expect.poll(titles).toEqual(['New Session', ...TITLES])
-    await expect.poll(() => page.evaluate(() => {
-      const { sessionId } = JSON.parse(localStorage.getItem('dsh.sessions.current')!) as { sessionId: string }
-      const { sessionOrderByAccount } = JSON.parse(localStorage.getItem('dsh.workspace.view.v5')!) as {
-        sessionOrderByAccount: Record<string, string[]>
+    await expect.poll(() => {
+      const saved = savedClientState(page)
+      const { sessionId } = JSON.parse(saved['dsh.sessions.current'] ?? '{}') as { sessionId?: string }
+      const { sessionOrderByAccount } = JSON.parse(saved['dsh.workspace.view.v5'] ?? '{}') as {
+        sessionOrderByAccount?: Record<string, string[]>
       }
-      return sessionOrderByAccount.__flat_session_order__?.[0] === sessionId
-    })).toBe(true)
+      return sessionId !== undefined && sessionOrderByAccount?.__flat_session_order__?.[0] === sessionId
+    }).toBe(true)
     holdWorkspace = false
     releaseWorkspace!()
     await pick('WorkSpace')

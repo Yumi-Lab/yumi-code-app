@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHandle } from '@deepseek-ai/dsh-session-persistence'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage } from './support.ts'
+import { newEnglishPage, saveClientState, savedClientStateEntry } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const HELD = brandString<SessionId>('blank-held')
@@ -46,28 +46,25 @@ describe.each([false, true])('web e2e: selected blank writer held: %s', (held) =
   async function openSavedBlank(sessionId = HELD): Promise<Page> {
     const page = await newEnglishPage(browser)
     tripwires.push(watchConsole(page))
-    await page.addInitScript((id) => {
-      localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: id }))
-    }, sessionId)
+    await saveClientState(page, { set: { 'dsh.sessions.current': JSON.stringify({ sessionId }) } }, scaffold.authenticatedUrl)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.locator('[data-composer-input]').first().waitFor({ timeout: 30_000 })
     return page
   }
 
-  async function selected(page: Page): Promise<string | undefined> {
-    return page.evaluate(() => {
-      const value = localStorage.getItem('dsh.sessions.current')
-      return value === null ? undefined : (JSON.parse(value) as { sessionId?: string }).sessionId
-    })
+  /** The Session the Host saved as current; pages of one Host share it and save it a quarter second after a change. */
+  function selected(page: Page): string | undefined {
+    const value = savedClientStateEntry(page, 'dsh.sessions.current')
+    return value === null ? undefined : (JSON.parse(value) as { sessionId?: string }).sessionId
   }
 
   it('reuses the selected blank or creates on contention without trying another blank', async () => {
     const first = await openSavedBlank()
     await expect.poll(async () => {
-      const id = await selected(first)
+      const id = selected(first)
       return id !== undefined && (!held || id !== HELD)
     }).toBe(true)
-    const selectedId = brandString<SessionId>((await selected(first))!)
+    const selectedId = brandString<SessionId>((selected(first))!)
     expect(selectedId).not.toBe(FREE)
     await expect.poll(() => scaffold.ctx.agents.get(selectedId)).toBeDefined()
     if (!held) {

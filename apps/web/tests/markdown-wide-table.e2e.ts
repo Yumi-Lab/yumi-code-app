@@ -20,7 +20,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, saveClientState } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/markdown-wide-table', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(
@@ -456,7 +456,8 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
     const before = await readStop(page, 1680)
     // Restore this page's width preference before the later viewport checks.
     onTestFinished(async () => {
-      await page.evaluate(() => { localStorage.removeItem('dsh.conversation.contentWidth') })
+      await saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
+      await page.reload({ waitUntil: 'load' })
       await settleAt(1679)
       await settleAt(1680)
     })

@@ -14,7 +14,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, showSessionPanel } from './support.ts'
+import { newEnglishPage, saveFailureShot, showSessionPanel, startWithClientStateEntries } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/sidechat-session-panel', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
@@ -88,9 +88,7 @@ describe('web e2e: side conversations in the Session panel', () => {
     page = await newEnglishPage(browser)
     await page.setViewportSize({ width: 1600, height: 900 })
     tripwire = watchConsole(page)
-    await page.addInitScript((sessionId) => {
-      localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId }))
-    }, id)
+    await startWithClientStateEntries(page, { 'dsh.sessions.current': JSON.stringify({ sessionId: id }) })
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   })
 

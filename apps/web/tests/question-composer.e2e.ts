@@ -21,7 +21,14 @@ import {
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME,
+  connectFreshWorkspace,
+  expandTurnProcesses,
+  newEnglishPage,
+  pinBrowserClock,
+  pinHostClock,
+  saveFailureShot,
+  WEB_FIXTURE_TIME,
+  saveClientState,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
@@ -1058,7 +1065,8 @@ describe('web e2e: resident question composer round trip', () => {
       // The dragged width is a persisted preference; dropping it and resizing republishes the default.
       const cleanup = await Promise.allSettled([
         outcome,
-        page.evaluate(() => { localStorage.removeItem('dsh.conversation.contentWidth') })
+        saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
+          .then(() => page.reload({ waitUntil: 'load' }))
           .then(() => page.setViewportSize(original)),
       ])
       if (bodyCompleted) {

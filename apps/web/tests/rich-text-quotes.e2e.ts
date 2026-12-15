@@ -15,7 +15,15 @@ import {
   parseSeedFixture, renderSeedFixture, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
+import {
+  newEnglishPage,
+  pinBrowserClock,
+  pinHostClock,
+  saveFailureShot,
+  saveClientState,
+  savedClientStateEntry,
+  startWithClientStateDefault,
+} from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/rich-text-quotes', import.meta.url))
@@ -323,9 +331,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     await pinBrowserClock(page)
-    await page.addInitScript(({ key, value }) => {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value)
-    }, { key: LEGACY_DRAFT_KEY, value: LEGACY_DRAFT })
+    await startWithClientStateDefault(page, LEGACY_DRAFT_KEY, LEGACY_DRAFT)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
@@ -600,8 +606,8 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     })
     expect(submitted).not.toHaveProperty('data.source.quotes')
     await expect.poll(() => input.textContent()).toBe('')
-    const persisted = await page.evaluate((key): unknown => JSON.parse(localStorage.getItem(key)!), CURRENT_DRAFT_KEY)
-    expect(persisted).toMatchObject({ draft: { text: '', references: [] } })
+    await expect.poll(() => JSON.parse(savedClientStateEntry(page, CURRENT_DRAFT_KEY) ?? 'null') as unknown)
+      .toMatchObject({ draft: { text: '', references: [] } })
     await page.reload({ waitUntil: 'load' })
     await page.getByText(REPLY, { exact: true }).waitFor({ timeout: 20_000 })
     await expectScrollableQuote(page, longSentQuote, SENT_SYNTAX_TEXT)
@@ -647,9 +653,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     }
     const viewport = page.viewportSize()!
     try {
-      await page.evaluate(({ key, draft }) => {
-        localStorage.setItem(key, JSON.stringify({ draft, view: 'chat', viewRequest: null }))
-      }, { key: CURRENT_DRAFT_KEY, draft })
+      await saveClientState(page, { set: { [CURRENT_DRAFT_KEY]: JSON.stringify({ draft, view: 'chat', viewRequest: null }) } })
       await page.reload({ waitUntil: 'load' })
       const draftQuotes = page.locator('[data-composer-quote] [data-quote-preview]')
       await expect.poll(() => draftQuotes.count()).toBe(2)

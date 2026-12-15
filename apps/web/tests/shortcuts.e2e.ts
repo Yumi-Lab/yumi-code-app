@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { chromium, type Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { openSettings } from './support.ts'
+import { openSettings, savedClientStateEntry } from './support.ts'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 
 const expected = fileURLToPath(new URL('./expected/shortcuts', import.meta.url))
@@ -449,9 +449,9 @@ describe('web e2e: shortcut reference', () => {
       await page.keyboard.press('Escape')
       expect(await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).getAttribute('aria-keyshortcuts'))
         .toBe(defaultBinding)
-      const stored = await page.evaluate((): unknown => JSON.parse(localStorage.getItem('dsh.keybindings.v1')!))
       const profile = platform === 'MacIntel' ? 'macos' : platform === 'Win32' ? 'windows' : 'linux'
-      expect(stored).toEqual({ schemaVersion: 1, profiles: { [`web:${profile}`]: {} } })
+      await expect.poll(() => JSON.parse(savedClientStateEntry(page, 'dsh.keybindings.v1') ?? 'null') as unknown)
+        .toEqual({ schemaVersion: 1, profiles: { [`web:${profile}`]: {} } })
     } finally { await context.close() }
   })
 

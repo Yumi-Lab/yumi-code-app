@@ -570,7 +570,10 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       rejectConnections = false
       await recoveryPage.clock.fastForward(10_000)
       await expect.poll(() => sockets.length).toBe(10)
-      const automaticRecovery = recoveryPage.getByRole('status')
+      // Client state is the Host's, so this page reopens the Session an earlier case left current, and its
+      // conversation carries status regions of its own: read the indicator beside Settings only.
+      const footer = recoveryPage.locator('[class*="footArea"]')
+      const automaticRecovery = footer.getByRole('status')
       await automaticRecovery.waitFor({ timeout: 10_000 })
       expect(await automaticRecovery.innerText()).toBe('Connected')
       await recoveryPage.clock.fastForward(2_000)
@@ -591,7 +594,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       await recoveryPage.mouse.up()
 
       await expect.poll(() => sockets.length).toBe(12)
-      const recovered = recoveryPage.getByRole('status')
+      const recovered = footer.getByRole('status')
       await recovered.waitFor({ timeout: 10_000 })
       expect(await recovered.innerText()).toBe('Connected')
       // The pill sizes to its current label; chrome height and icon box stay fixed.

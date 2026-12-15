@@ -18,7 +18,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { saveFailureShot, saveClientState, savedClientStateEntry, startWithClientStateEntries } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
@@ -63,8 +63,8 @@ interface PanelState {
   readonly expanded: string | null
 }
 
-function panelState(page: Page): Promise<PanelState> {
-  return page.evaluate(() => {
+async function panelState(page: Page): Promise<PanelState> {
+  const layout = await page.evaluate(() => {
     const probe = document.querySelector<HTMLElement>('[data-session-panel-probe]')
     const scroll = document.querySelector<HTMLElement>('[data-conversation-scroll]')
     const panel = document.querySelector<HTMLElement>('[data-session-panel]')
@@ -76,13 +76,13 @@ function panelState(page: Page): Promise<PanelState> {
       probe: probe.getBoundingClientRect().width,
       inset: scrollStyle.getPropertyValue('--dsh-chat-end-inset').trim(),
       padding: scrollStyle.paddingInlineEnd,
-      pinned: localStorage.getItem('dsh.sessionPanel.pinned') !== 'false',
       presentation: panel?.dataset['sessionPanel'] ?? null,
       motion: panel?.dataset['sessionPanelMotion'] ?? null,
       opacity: panel === null ? null : Number(getComputedStyle(panel).opacity),
       expanded: toggle.getAttribute('aria-expanded'),
     }
   })
+  return { ...layout, pinned: savedClientStateEntry(page, 'dsh.sessionPanel.pinned') !== 'false' }
 }
 
 /** What the page observed when it made the second press with the exit held on its first frame. */
@@ -254,9 +254,11 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     return setFrame(TRANSCRIPT + 2 * gutter)
   }
 
-  /** Forget a dragged transcript width, so the next resize publishes the default again. */
-  function forgetWidth(): Promise<void> {
-    return page.evaluate(() => { localStorage.removeItem('dsh.conversation.contentWidth') })
+  /** Forget a dragged transcript width, so the next resize publishes the default again; the page reads it at load. */
+  async function forgetWidth(): Promise<void> {
+    await saveClientState(page, { remove: ['dsh.conversation.contentWidth'] })
+    await page.reload({ waitUntil: 'load' })
+    await page.locator('[data-conversation-scroll]').waitFor()
   }
 
   beforeAll(async () => {
@@ -351,8 +353,10 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     await openSession()
     const toggle = page.locator('[data-session-panel-toggle]')
     // A stored width holds the column at 880px in these frames, so the boundary is 880 + 32 + 348.
-    await page.evaluate(() => { localStorage.setItem('dsh.conversation.contentWidth', '880') })
+    await saveClientState(page, { set: { 'dsh.conversation.contentWidth': '880' } })
     onTestFinished(forgetWidth)
+    await page.reload({ waitUntil: 'load' })
+    await page.locator('[data-conversation-scroll]').waitFor()
 
     // The narrowest frame that makes room leaves the column its 32px side inset at the start edge.
     await setFrame(TRANSCRIPT + 32 + DOCK_GUTTER)
@@ -406,7 +410,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       await page.mouse.down()
       await page.mouse.move(x + dx, 400)
       await page.mouse.up()
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh.conversation.contentWidth'))).toBe(stored)
+      await expect.poll(() => savedClientStateEntry(page, 'dsh.conversation.contentWidth')).toBe(stored)
     }
     const beside = { presentation: 'docked', panel: { width: 300, clear: 40, edge: 8 } }
 
@@ -642,8 +646,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     /** The ids of the sections that show, top to bottom. */
     const order = (): Promise<(string | null)[]> => panel.evaluate(element => [...element.querySelectorAll('[data-session-panel-section]')]
       .filter(node => getComputedStyle(node).display !== 'none').map(node => node.getAttribute('data-session-panel-section')))
-    const stored = async (): Promise<unknown> =>
-      JSON.parse(await page.evaluate(() => localStorage.getItem('dsh.sessionPanel.sectionOrder')) ?? 'null')
+    const stored = (): unknown => JSON.parse(savedClientStateEntry(page, 'dsh.sessionPanel.sectionOrder') ?? 'null')
     const registered = ['environment', 'subagents', 'background-jobs']
     await expect.poll(order, { timeout: 20_000 }).toEqual(registered)
     expect(await panel.locator('[data-session-panel-section]:visible').evaluateAll(sections => sections.map(element => [
@@ -739,7 +742,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     await page.mouse.up()
     await expect.poll(order).toEqual(['environment', 'background-jobs', 'subagents'])
     // The stored order names every live section, including Shared tasks, which shows nothing in this Session.
-    expect(await stored()).toEqual(['environment', 'background-jobs', 'subagents', 'shared-tasks'])
+    await expect.poll(stored).toEqual(['environment', 'background-jobs', 'subagents', 'shared-tasks'])
     await expect.poll(marks).toEqual([['environment', false, null], ['background-jobs', false, null], ['subagents', false, null]])
 
     // Over the upper half of Environment the line is on its bottom edge: a section lands after it, never before.
@@ -747,7 +750,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     await expect.poll(marks).toEqual([['environment', false, 'after'], ['background-jobs', false, null], ['subagents', true, null]])
     await page.mouse.up()
     await expect.poll(order).toEqual(registered)
-    expect(await stored()).toEqual(['environment', 'subagents', 'background-jobs', 'shared-tasks'])
+    await expect.poll(stored).toEqual(['environment', 'subagents', 'background-jobs', 'shared-tasks'])
 
     // The order survives a reload.
     await dragOnto('background-jobs', 'subagents', 6)
@@ -930,26 +933,26 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     // The second press takes the docking preference back: the panel enters again and stays docked.
     await shows(motionPage, 'docked')
     await expect.poll(async () => (await panelState(motionPage)).motion).toBeNull()
-    expect(await panelState(motionPage)).toEqual({ ...resting, expanded: 'true', pinned: true, opacity: 1 })
+    await expect.poll(() => panelState(motionPage)).toEqual({ ...resting, expanded: 'true', pinned: true, opacity: 1 })
 
     // A single press still hides the panel and returns its room to the transcript, and the next press docks it again.
     await toggle.click()
     await shows(motionPage, null)
     await expect.poll(async () => (await panelState(motionPage)).padding).toBe('0px')
-    expect(await panelState(motionPage)).toMatchObject({
+    await expect.poll(() => panelState(motionPage)).toMatchObject({
       inset: '0px', padding: '0px', pinned: false, presentation: null, opacity: null, expanded: 'false',
     })
     await toggle.click()
     await shows(motionPage, 'docked')
     await expect.poll(async () => (await panelState(motionPage)).motion).toBeNull()
-    expect(await panelState(motionPage)).toEqual({ ...resting, expanded: 'true', pinned: true, opacity: 1 })
+    await expect.poll(() => panelState(motionPage)).toEqual({ ...resting, expanded: 'true', pinned: true, opacity: 1 })
   })
 
   it('docks the panel where a fractional scrollport width leaves exactly enough room, and only then keeps the room free', async () => {
     const fractional = await newPanelPage(browser)
     onTestFinished(() => fractional.close())
     await fractional.setViewportSize({ width: 2560, height: 1000 })
-    await fractional.addInitScript(() => { localStorage.setItem('dsh.conversation.contentWidth', '880') })
+    await startWithClientStateEntries(fractional, { 'dsh.conversation.contentWidth': '880' })
     await fractional.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await openSeed(fractional)
     /*

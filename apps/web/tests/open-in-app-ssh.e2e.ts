@@ -5,12 +5,13 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
+import { CLIENT_STATE_PATH } from '@deepseek-ai/dsh-client-store'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, startWithClientStateEntries } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/open-in-app-ssh', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
@@ -22,6 +23,8 @@ describe.skipIf(MODE === 'record')('web e2e: Open In under SSH', () => {
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
+  /** Bodies of the client state saves the page sent. */
+  const saves: string[] = []
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
@@ -33,8 +36,9 @@ describe.skipIf(MODE === 'record')('web e2e: Open In under SSH', () => {
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
-    await page.addInitScript(() => {
-      localStorage.setItem('dsh.open-in-app.choice', JSON.stringify('vscode'))
+    await startWithClientStateEntries(page, { 'dsh.open-in-app.choice': JSON.stringify('vscode') })
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith(CLIENT_STATE_PATH)) saves.push(request.postData() ?? '')
     })
   })
 
@@ -61,7 +65,8 @@ describe.skipIf(MODE === 'record')('web e2e: Open In under SSH', () => {
     expect(response.status()).toBe(200)
     expect(await response.json()).toEqual({ apps: [] })
     expect(await page.locator('[data-open-target="directory"]').count()).toBe(0)
-    expect(await page.evaluate(() => localStorage.getItem('dsh.open-in-app.choice'))).toBe('"vscode"')
+    // The saved choice is kept: no save rewrites or removes it.
+    expect(saves.filter(save => save.includes('dsh.open-in-app.choice'))).toEqual([])
     const snapshot = (await captureStableAria(page, 'role=banner', scaffold.workspaceCwd))
       .split(SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'header.expected.md'), snapshot, MODE)

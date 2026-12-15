@@ -9,7 +9,7 @@ import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, startWithClientStateEntries } from './support.ts'
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const SIDECHAT = fileURLToPath(new URL('../../../packages/experimental/client-ui-sidechat', import.meta.url))
@@ -39,10 +39,10 @@ describe('web e2e: side conversations', () => {
     // Linux Web leaves `sidechat.new` unbound so browser menu mnemonics win; pin non-macOS hosts to `Win32`
     // so `ControlOrMeta+Alt+KeyS` matches `web:macos` (`Meta+Alt+KeyS`) on macOS and `web:windows` (`Control+Alt+KeyS`) elsewhere.
     const navigatorPlatform = process.platform === 'darwin' ? 'MacIntel' : 'Win32'
-    await page.addInitScript(({ sessionId, platform }) => {
+    await page.addInitScript((platform) => {
       Object.defineProperty(navigator, 'platform', { value: platform })
-      localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId }))
-    }, { sessionId: id, platform: navigatorPlatform })
+    }, navigatorPlatform)
+    await startWithClientStateEntries(page, { 'dsh.sessions.current': JSON.stringify({ sessionId: id }) })
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   })
 

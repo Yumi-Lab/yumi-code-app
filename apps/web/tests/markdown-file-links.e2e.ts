@@ -14,7 +14,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, readPersistedEvents, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft, savedClientStateEntry } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/markdown-file-links', import.meta.url))
 const MODE = webSnapshotMode()
@@ -299,7 +299,7 @@ describe('web e2e: Markdown file links', () => {
     const source = page.getByRole('button', { name: 'Parent file:24–30', exact: true })
     await source.click()
     const column = page.locator('[data-rightbar-col]')
-    const stored = () => page.evaluate(key => localStorage.getItem(key), `dsh.sidebar-right.v1.${id}`)
+    const stored = () => savedClientStateEntry(page, `dsh.sidebar-right.v1.${id}`)
     const address = sessionFileAddress(id, `${scaffold.workspaceCwd}/${path}`)
     await expect.poll(() => column.locator('[data-textpreview-target="24"]').textContent()).toBe('parent line 24\n')
     await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(join(scaffold.workspaceCwd, 'parent.txt'))
@@ -425,7 +425,7 @@ describe('web e2e: Markdown file links', () => {
     await page.getByRole('button', { name: 'Relative file', exact: true }).click()
     await expect.poll(openedPath).toBe(join(scaffold.workspaceCwd, 'pinned.txt'))
     await expect.poll(firstLine).toBe('original checkout\n')
-    const stored = () => page.evaluate(key => localStorage.getItem(key), `dsh.sidebar-right.v1.${id}`)
+    const stored = () => savedClientStateEntry(page, `dsh.sidebar-right.v1.${id}`)
     await expect.poll(stored).toContain(sessionFileAddress(id, join(scaffold.workspaceCwd, 'pinned.txt')))
 
     const agent = scaffold.ctx.agents.list().find(candidate => candidate.session.id === id)

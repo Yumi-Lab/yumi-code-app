@@ -22,7 +22,7 @@ import {
   compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, saveClientState, savedClientState } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/plan-review', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -202,10 +202,10 @@ describe('web e2e: plan review takeover round trip', () => {
       await card.getByRole('button', { name: 'Open plan in sidebar' }).click()
       await preview.waitFor({ state: 'visible' })
       expect(answered).toBe(false)
-      const saved = await page.evaluate(() => Object.keys(localStorage)
-        .filter(key => key.startsWith('dsh.sidebar-right.v1.')).map(key => localStorage.getItem(key)).join('\n'))
-      expect(saved).toContain('dsh-resource://plan-review/')
-      expect(saved).not.toContain('Ask before implementation.')
+      const saved = (): string => Object.entries(savedClientState(page))
+        .filter(([key]) => key.startsWith('dsh.sidebar-right.v1.')).map(([, value]) => value).join('\n')
+      await expect.poll(saved).toContain('dsh-resource://plan-review/')
+      expect(saved()).not.toContain('Ask before implementation.')
       await card.getByRole('button', { name: 'Approve', exact: true }).click()
       expect(await outcome).toEqual({ answers: [{ id: 'temporary', selected: ['Approve'] }] })
       await card.waitFor({ state: 'detached' })
@@ -385,7 +385,7 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
     // one, and that store commit lands in the commit where the review opens.
     await open(other)
     const warningStart = tripwire.warnings.length
-    await page.evaluate((session) => { localStorage.removeItem(`dsh.sidebar-right.v1.${session}`) }, planned)
+    await saveClientState(page, { remove: [`dsh.sidebar-right.v1.${planned}`] })
     await page.reload({ waitUntil: 'load' })
     await showSessions()
     acknowledgeReloadConnectionLoss(tripwire, warningStart)

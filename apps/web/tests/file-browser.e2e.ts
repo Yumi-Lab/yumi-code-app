@@ -11,7 +11,7 @@ import { chromium, type Locator, type Page } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
-import { connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, saveFailureShot, savedClientStateEntry } from './support.ts'
 
 /** Wait for a stable, hit-tested source, then drag its centre to `to`. */
 async function drag(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
@@ -685,8 +685,8 @@ it('searches the whole workspace, respects .gitignore on request, saves exclusio
   await page.keyboard.press('Escape')
   await expect.poll(() => settings.count()).toBe(0)
   expect(await trigger.evaluate(node => node === document.activeElement)).toBe(true)
-  const stored = (): Promise<string | null> => page.evaluate(() => localStorage.getItem('dsh.sidebar-files.workspace-search.v1'))
-  expect(await stored()).toContain('"vendor"')
+  const stored = (): string | null => savedClientStateEntry(page, 'dsh.sidebar-files.workspace-search.v1')
+  await expect.poll(stored).toContain('"vendor"')
   // Exclusion rules narrow only the search; the tree still lists the directory.
   await field.fill('widget')
   await expect.poll(() => status.textContent()).toBe('Results: 0')
@@ -710,7 +710,7 @@ it('searches the whole workspace, respects .gitignore on request, saves exclusio
   await page.keyboard.press('Escape')
   await expect.poll(() => settings.count()).toBe(0)
   // Back to the defaults, the workspace's stored entry goes.
-  expect(await stored()).not.toContain('"vendor"')
+  await expect.poll(stored).not.toContain('"vendor"')
 
   // The open eye shows hidden entries in the tree.
   await eye.click()

@@ -26,7 +26,13 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { acknowledgeReloadConnectionLoss, launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
-  connectFreshWorkspace, fullscreenBox, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE,
+  connectFreshWorkspace,
+  fullscreenBox,
+  newEnglishPage,
+  saveFailureShot,
+  ZH_BROWSER_LOCALE,
+  saveClientState,
+  savedClientState,
 } from './support.ts'
 
 /** The produced file the seeded turn writes, and what the preview should show. */
@@ -135,10 +141,8 @@ async function ensureExpanded(page: Page, column: Locator): Promise<void> {
 
 /** Clear only this fixture's saved layouts and the frame's saved column widths before an independent gesture case. */
 async function resetSidebar(page: Page): Promise<Locator> {
-  await page.evaluate(() => {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith('dsh.sidebar-right.v1.') || key === 'dsh.layout.widths') localStorage.removeItem(key)
-    }
+  await saveClientState(page, {
+    remove: Object.keys(savedClientState(page)).filter(key => key.startsWith('dsh.sidebar-right.v1.') || key === 'dsh.layout.widths'),
   })
   await page.reload({ waitUntil: 'load' })
   const column = page.locator('[data-rightbar-col]')

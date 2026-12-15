@@ -21,7 +21,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
   watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft, savedClientStateEntry } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/session-archive-active', import.meta.url))
 const DIALOG_EXPECTED = join(SNAPSHOT_DIR, 'dialog.expected.md')
@@ -146,10 +146,8 @@ describe.skipIf(MODE === 'record')('web e2e: archiving a running Session stops i
     const cwd = join(scaffold.workspaceCwd, 'workspace')
     const input = page.locator('[data-composer-input]').first()
     await input.waitFor({ timeout: 10_000 })
-    sessionId = await page.evaluate(() => {
-      const selected = JSON.parse(localStorage.getItem('dsh.sessions.current')!) as { sessionId: string }
-      return selected.sessionId
-    }) as SessionId
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.sessions.current')).not.toBeNull()
+    sessionId = (JSON.parse(savedClientStateEntry(page, 'dsh.sessions.current')!) as { sessionId: SessionId }).sessionId
     await writeComposerDraft(page, input, PROMPT)
     await page.getByRole('button', { name: 'Send message', exact: true }).click()
     await expect.poll(() => exists(join(cwd, 'started.txt')), { timeout: 20_000 }).toBe(true)

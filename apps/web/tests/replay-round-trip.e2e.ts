@@ -29,7 +29,12 @@ import {
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
+  connectFreshWorkspace,
+  expandTurnProcesses,
+  newEnglishPage,
+  REPO_ROOT,
+  saveFailureShot,
+  savedClientStateEntry,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -99,23 +104,21 @@ describe('web e2e: fresh round trip through the real assembly', () => {
       // Drift guard: the committed fixture must carry exactly the drive prompt.
       expect(fixtureUserPrompts(await readFile(FIXTURE, 'utf8'))).toEqual([PROMPT])
     }
-    const beforeReload = await page.evaluate(() => localStorage.getItem('dsh.sessions.current'))
-    expect(beforeReload).not.toBeNull()
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.sessions.current')).not.toBeNull()
+    const beforeReload = savedClientStateEntry(page, 'dsh.sessions.current')
     await page.reload({ waitUntil: 'load' })
     await page.locator('[data-composer-input]').first().waitFor({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Standard mode', exact: true }).waitFor({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Select model, current DeepSeek-V4-Flash' }).waitFor({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh.sessions.current'))).toBe(beforeReload)
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.sessions.current')).toBe(beforeReload)
     if (MODE !== 'record') {
       await compareOrRefreshGolden(BLANK_EXPECTED,
         await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), MODE)
     }
     const input = page.locator('[data-composer-input]').first()
     await input.waitFor({ timeout: 10_000 })
-    const sessionId = await page.evaluate(() => {
-      const selected = JSON.parse(localStorage.getItem('dsh.sessions.current')!) as { sessionId: string }
-      return selected.sessionId
-    }) as SessionId
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.sessions.current')).not.toBeNull()
+    const sessionId = (JSON.parse(savedClientStateEntry(page, 'dsh.sessions.current')!) as { sessionId: SessionId }).sessionId
     const agent = scaffold.ctx.agents.get(sessionId)
     if (agent === undefined) throw new Error('the selected Web Session has no live Agent')
     await agent.whenIdle()

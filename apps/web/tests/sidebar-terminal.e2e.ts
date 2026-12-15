@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-api-terminal-controller'
 import type { SubprocessTerminalHandle } from '@deepseek-ai/dsh-subprocess'
 import { createProcessInspector, type ProcessIdentity } from '@deepseek-ai/dsh-subprocess-local/src/process-inspector.ts'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { openSettings, connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { openSettings, connectFreshWorkspace, saveFailureShot, savedClientState, savedClientStateEntry } from './support.ts'
 
 const expected = fileURLToPath(new URL('./expected/sidebar-terminal/running.expected.md', import.meta.url))
 const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/sidebar-terminal/', import.meta.url))
@@ -407,7 +407,7 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
     expect(handles).toHaveLength(0)
     await selector.click()
     await page.getByRole('menuitem', { name: 'sh', exact: true }).click()
-    expect(await page.evaluate(() => localStorage.getItem('dsh.terminal.shell'))).toBe('/bin/sh')
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.terminal.shell')).toBe('/bin/sh')
     await page.locator('.xterm-helper-textarea:visible').waitFor()
     await command(page, "printf 'CHOSEN_SHELL:%s\\n' \"$0\"")
     const screen = page.locator('.xterm-rows:visible')
@@ -475,10 +475,10 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
     await expect.poll(() => second.locator('.xterm-rows:visible').innerText()).toContain('WINDOW_B')
     expect(await second.locator('.xterm-rows:visible').innerText()).not.toContain('WINDOW_A')
     expect(await page.locator('.xterm-rows:visible').innerText()).not.toContain('WINDOW_B')
-    const bindings = () => page.evaluate(() => Object.keys(localStorage)
-      .filter(key => key.startsWith('dsh.terminal.binding.v1.')).map(key => localStorage.getItem(key)))
-    const saved = await bindings()
-    expect(saved).toHaveLength(2)
+    const bindings = (): string[] => Object.entries(savedClientState(page))
+      .filter(([key]) => key.startsWith('dsh.terminal.binding.v1.')).map(([, value]) => value)
+    await expect.poll(bindings).toHaveLength(2)
+    const saved = bindings()
     const closed = Promise.withResolvers<undefined>()
     const close = scaffold.ctx.terminalController.close.bind(scaffold.ctx.terminalController)
     vi.spyOn(scaffold.ctx.terminalController, 'close').mockImplementation((agent, id) => {
@@ -493,7 +493,7 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
     expect(alive(secondProcess)).toBe(false)
     expect(alive(firstProcess)).toBe(true)
     await expect.poll(() => bindings()).toHaveLength(1)
-    expect(saved).toContain((await bindings())[0])
+    expect(saved).toContain(bindings()[0])
     await page.reload({ waitUntil: 'load' })
     await page.getByText('Ready for terminal input.').waitFor()
     // The second window saved an empty layout; disabled recovery does not recreate the first window's tab.

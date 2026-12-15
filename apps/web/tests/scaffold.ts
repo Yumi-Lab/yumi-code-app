@@ -87,7 +87,7 @@ import type {} from '@deepseek-ai/dsh-web-app'
 import type {} from '@deepseek-ai/dsh-agent'
 import { provideCmdline } from '@deepseek-ai/dsh-cmdline'
 import { startPrefixProxy, type PrefixProxy } from './prefix-proxy.ts'
-import { expandProgramCalls, REPO_ROOT, requireBuilt, requireDist } from './support.ts'
+import { expandProgramCalls, registerClientStateHome, REPO_ROOT, requireBuilt, requireDist } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 type AppBoot = typeof import('@deepseek-ai/dsh-app-boot')
@@ -952,6 +952,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     const browserLoginUrl = new URL(baseUrl)
     browserLoginUrl.search = startupLoginUrl.search
     authenticatedUrl = browserLoginUrl.href
+    registerClientStateHome(baseUrl, harnessHome)
     // Chromium resolves *.localhost itself; Node may not. Both scaffold
     // listeners bind loopback, including the optional prefix proxy.
     const loginUrl = new URL(authenticatedUrl)

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page, Request } from 'playwright'
 import { expect, vi, type MockInstance } from 'vitest'
-import { CLIENT_STATE_GLOBAL } from '@deepseek-ai/dsh-client-store'
+import { CLIENT_STATE_GLOBAL, CLIENT_STATE_PATH } from '@deepseek-ai/dsh-client-store'
 import type { RegionRect } from '@deepseek-ai/dsh-client-web/src/window-drag/regions.ts'
 
 /** The built page under test; `pnpm run test:web` rebuilds it before running. */
@@ -257,22 +257,124 @@ export async function startWithSessionPanelHidden(page: Page): Promise<void> {
 
 /**
  * Have every document the page loads start with one client state entry, unless
- * the Host's snapshot already holds that key. The Host assigns its snapshot to
- * the page global before any module runs; this init script runs earlier still
- * and adds the default as the assignment lands.
+ * the Host's snapshot already holds that key.
  * @param page - a page that has not navigated yet.
  * @param key - client state key.
  * @param value - value used when the Host saved none.
  */
 export async function startWithClientStateDefault(page: Page, key: string, value: string): Promise<void> {
-  await page.addInitScript(([name, entry, fallback]) => {
+  await startWithClientState(page, { [key]: value }, 'default')
+}
+
+/**
+ * Have every document the page loads start with these client state entries,
+ * over whatever the Host saved, as a script that wrote Web Storage before the
+ * app ran used to.
+ * @param page - a page that has not navigated yet.
+ * @param entries - entries each load starts with.
+ */
+export async function startWithClientStateEntries(page: Page, entries: Record<string, string>): Promise<void> {
+  await startWithClientState(page, entries, 'override')
+}
+
+/**
+ * Lay entries over the Host's client state snapshot on every document the page
+ * loads. The Host assigns its snapshot to the page global before any module
+ * runs; this init script runs earlier still and adds the entries as the
+ * assignment lands. Calls on one page combine: each keeps the setter installed
+ * before it.
+ * @param page - a page that has not navigated yet.
+ * @param entries - entries to lay over the snapshot.
+ * @param mode - `default` keeps a value the Host saved; `override` replaces it.
+ */
+async function startWithClientState(page: Page, entries: Record<string, string>, mode: 'default' | 'override'): Promise<void> {
+  await page.addInitScript(([name, added, keepSaved]) => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name)
     let snapshot: Record<string, string> | undefined
     Object.defineProperty(globalThis, name, {
       configurable: true,
-      get: () => snapshot,
-      set: (saved: Record<string, string>) => { snapshot = entry in saved ? saved : { ...saved, [entry]: fallback } },
+      get: () => (previous?.get === undefined ? snapshot : previous.get.call(globalThis) as Record<string, string>),
+      set: (saved: Record<string, string>) => {
+        const next = keepSaved ? { ...added, ...saved } : { ...saved, ...added }
+        if (previous?.set === undefined) snapshot = next
+        else previous.set.call(globalThis, next)
+      },
     })
-  }, [CLIENT_STATE_GLOBAL, key, value] as const)
+  }, [CLIENT_STATE_GLOBAL, entries, mode === 'default'] as const)
+}
+
+/** Base URL and harness home of each running web scaffold, by the origin its pages load from. */
+const clientStateHomes = new Map<string, { baseUrl: string; harnessHome: string }>()
+
+/**
+ * Record where the Host serving one origin saves client state; launchWebScaffold calls it.
+ * @param baseUrl - the scaffold's base URL.
+ * @param harnessHome - the scaffold's harness home.
+ */
+export function registerClientStateHome(baseUrl: string, harnessHome: string): void {
+  clientStateHomes.set(new URL(baseUrl).origin, { baseUrl: baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`, harnessHome })
+}
+
+/**
+ * The running web scaffold an address belongs to.
+ * @param address - a page or sign-in address of a running web scaffold.
+ * @returns its base URL and harness home.
+ */
+function scaffoldAt(address: string): { baseUrl: string; harnessHome: string } {
+  const scaffold = clientStateHomes.get(new URL(address).origin)
+  if (scaffold === undefined) throw new Error(`client state: no web scaffold serves ${address}`)
+  return scaffold
+}
+
+/**
+ * Every client state entry the Host serving a page saved: the file the
+ * `client-state` row of packages/bundle/web-app/cordis.patch.yml names under
+ * the scaffold's harness home. Pages save a quarter second after a change, so
+ * poll a value that a page has just written. Pages of one Host share the
+ * entries.
+ * @param page - a page of a running web scaffold.
+ * @returns the saved entries, empty before the first save.
+ */
+export function savedClientState(page: Page): Record<string, string> {
+  const file = join(scaffoldAt(page.url()).harnessHome, 'state', 'client-state.json')
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as Record<string, string> : {}
+}
+
+/**
+ * One client state entry the Host saved; see {@link savedClientState}.
+ * @param page - a page of a running web scaffold.
+ * @param key - client state key.
+ * @returns the saved value, or null when none is saved.
+ */
+export function savedClientStateEntry(page: Page, key: string): string | null {
+  return savedClientState(page)[key] ?? null
+}
+
+/**
+ * Save client state on the Host that serves a page, as a page does: documents
+ * loaded afterwards open with it, so reload the page to see the change. Saved
+ * before the page first loads, it stands for an earlier visit: the page starts
+ * from it and the Host file already holds it, so a value the page keeps (and
+ * so never saves again) reads back the same on both sides.
+ * @param page - a page of a running web scaffold, signed in unless `signInUrl` is given.
+ * @param change - entries to write and keys to remove.
+ * @param change.set - entries to write.
+ * @param change.remove - keys to remove.
+ * @param signInUrl - the scaffold's authenticated URL, for a page that has not loaded yet.
+ */
+export async function saveClientState(
+  page: Page, change: { set?: Record<string, string>; remove?: string[] }, signInUrl?: string,
+): Promise<void> {
+  if (signInUrl !== undefined) {
+    // The page's browser context has no session cookie yet; the sign-in address sets it.
+    const signIn = await page.request.get(signInUrl)
+    if (!signIn.ok()) throw new Error(`client state: signing in to ${signInUrl} failed (${signIn.status()})`)
+  }
+  const response = await page.request.post(new URL(CLIENT_STATE_PATH.slice(1), scaffoldAt(signInUrl ?? page.url()).baseUrl).href, {
+    headers: { 'content-type': 'application/json' },
+    data: JSON.stringify({ set: change.set ?? {}, remove: change.remove ?? [] }),
+  })
+  if (response.status() !== 204) throw new Error(`client state: the Host refused the save (${response.status()}): ${await response.text()}`)
 }
 
 /**

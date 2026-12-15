@@ -8,7 +8,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { ClientModuleLoaderTarget } from '@deepseek-ai/dsh-client-modules/client'
 import { formatSessionReferenceMention } from '@deepseek-ai/dsh-session-reference'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, writeComposerDraft } from './support.ts'
+import { newEnglishPage, writeComposerDraft, saveClientState, savedClientStateEntry } from './support.ts'
 
 const SCREENSHOTS = fileURLToPath(new URL('../../../.artifacts/screenshots', import.meta.url))
 const FILE_NAME = 'notes 雪.md'
@@ -113,35 +113,34 @@ function composer(page: Page) {
   return page.locator('[data-composer-input][contenteditable="true"]').first()
 }
 
-function selectedSession(page: Page): Promise<string | null> {
-  return page.evaluate(() => {
-    const raw = localStorage.getItem('dsh.sessions.current')
-    const value: unknown = raw === null ? null : JSON.parse(raw)
-    return typeof value === 'object' && value !== null && 'sessionId' in value
-      && typeof value.sessionId === 'string' ? value.sessionId : null
-  })
+/** The Session the Host saved as current; pages save it a quarter second after a change, so poll it. */
+function selectedSession(page: Page): string | null {
+  const raw = savedClientStateEntry(page, 'dsh.sessions.current')
+  const value: unknown = raw === null ? null : JSON.parse(raw)
+  return typeof value === 'object' && value !== null && 'sessionId' in value
+    && typeof value.sessionId === 'string' ? value.sessionId : null
 }
 
-function storedDraft(page: Page, sessionId: SessionId): Promise<unknown> {
-  return page.evaluate((id) => {
-    const raw = localStorage.getItem(`dsh.conversation.${id}`)
-    const value: unknown = raw === null ? null : JSON.parse(raw)
-    return typeof value === 'object' && value !== null && 'draft' in value ? value.draft : null
-  }, sessionId)
+/** The draft the Host saved for one Session; pages save it a quarter second after a change, so poll it. */
+function storedDraft(page: Page, sessionId: SessionId): unknown {
+  const raw = savedClientStateEntry(page, `dsh.conversation.${sessionId}`)
+  const value: unknown = raw === null ? null : JSON.parse(raw)
+  return typeof value === 'object' && value !== null && 'draft' in value ? value.draft : null
 }
 
+/** Save drafts on the Host; the page reads them at its next load. */
 async function writeStoredDrafts(page: Page, drafts: readonly { sessionId: SessionId; draft: string | DraftSnapshot }[]): Promise<void> {
-  await page.evaluate((drafts) => {
-    for (const { sessionId, draft } of drafts) {
-      const key = `dsh.conversation.${sessionId}`
-      const raw = localStorage.getItem(key)
-      const saved: unknown = raw === null ? { view: null, viewRequest: null } : JSON.parse(raw)
-      if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) {
-        throw new Error(`Unexpected conversation record for ${sessionId}`)
-      }
-      localStorage.setItem(key, JSON.stringify({ ...saved, draft }))
+  const set: Record<string, string> = {}
+  for (const { sessionId, draft } of drafts) {
+    const key = `dsh.conversation.${sessionId}`
+    const raw = savedClientStateEntry(page, key)
+    const saved: unknown = raw === null ? { view: null, viewRequest: null } : JSON.parse(raw)
+    if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) {
+      throw new Error(`Unexpected conversation record for ${sessionId}`)
     }
-  }, drafts)
+    set[key] = JSON.stringify({ ...saved, draft })
+  }
+  await saveClientState(page, { set })
 }
 
 async function restoreStoredDrafts(page: Page, drafts: readonly { sessionId: SessionId; draft: string | DraftSnapshot }[]): Promise<void> {
@@ -332,7 +331,7 @@ it('rebuilds a claimed command chip from the stored draft after reload without s
   await expect.poll(() => composer(page).locator('[data-composer-command]').textContent(), SETTLE).toBe('/goal')
   await expect.poll(() => composer(page).getAttribute('data-phase'), SETTLE).toBe('claimed')
   expect(await composer(page).textContent()).toBe('/goal ship')
-  expect(await storedDraft(page, firstId)).toEqual(stored)
+  await expect.poll(() => storedDraft(page, firstId), SETTLE).toEqual(stored)
   await assertUnsubmitted(scaffold, [firstId])
   expect(console.pageErrors).toEqual([])
   expect(console.warnings).toEqual([])
@@ -645,7 +644,7 @@ it('applies a parameter transition matrix to one reusable target without changin
     }
     await startSession(page, transition.target === 'explicit' ? second.id : undefined, transition.options)
     await assertDraft(page, secondId, transition.expected, transition.name)
-    expect(await storedDraft(page, firstId), transition.name).toEqual(source)
+    await expect.poll(() => storedDraft(page, firstId), { ...SETTLE, message: transition.name }).toEqual(source)
     expect(second.sessionIds, transition.name).toEqual([secondId])
     if (transition.reload) {
       await page.reload({ waitUntil: 'load' })
@@ -727,7 +726,7 @@ it.each(['older-first', 'newer-first'] as const)(
     if (completionOrder === 'older-first') {
       await deliver(older)
       await assertDraft(page, firstId, source)
-      expect(await storedDraft(page, secondId)).toBeNull()
+      expect(storedDraft(page, secondId)).toBeNull()
       await deliver(newer)
     } else {
       await deliver(newer)
@@ -735,8 +734,8 @@ it.each(['older-first', 'newer-first'] as const)(
       await deliver(older)
     }
     await assertDraft(page, thirdId, latest)
-    expect(await storedDraft(page, secondId)).toBeNull()
-    expect(await storedDraft(page, firstId)).toEqual(source)
+    expect(storedDraft(page, secondId)).toBeNull()
+    await expect.poll(() => storedDraft(page, firstId), SETTLE).toEqual(source)
 
     await reopenWorkspaceDraft(page, second, secondId)
     await expect.poll(() => composer(page).textContent(), SETTLE).toBe('')

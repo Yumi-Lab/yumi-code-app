@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { webkit, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, startWithClientStateEntries } from './support.ts'
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const COUNT = 40
@@ -31,12 +31,10 @@ describe('web e2e: session drag scrolling', () => {
     browser = await webkit.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
-    await page.addInitScript((account) => {
-      localStorage.setItem('dsh.workspace.view.v5', JSON.stringify({
-        groupBy: 'workspace', orderBy: 'updated', groupExpansion: { [account]: true },
-        sessionOrderByAccount: {},
-      }))
-    }, workspace.id)
+    await startWithClientStateEntries(page, { 'dsh.workspace.view.v5': JSON.stringify({
+      groupBy: 'workspace', orderBy: 'updated', groupExpansion: { [workspace.id]: true },
+      sessionOrderByAccount: {},
+    }) })
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
   }, 120_000)

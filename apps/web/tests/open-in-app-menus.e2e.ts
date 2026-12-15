@@ -8,6 +8,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
+import { saveClientState, savedClientStateEntry } from './support.ts'
 
 const FIRST = 'open-app-menu-foreground'
 const OTHER = 'open-app-menu-background'
@@ -197,7 +198,7 @@ describe('Open in Session menus', () => {
     if (device.touch) await choice.tap(); else await choice.click()
     await expect.poll(() => launches).toEqual([{ app: 'cursor', path: scaffold.workspaceCwd }])
     await expect.poll(() => page.getByRole('menu').count()).toBe(0)
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh.open-in-app.choice'))).toBe('"cursor"')
+    await expect.poll(() => savedClientStateEntry(page, 'dsh.open-in-app.choice')).toBe('"cursor"')
     if (device.mobile) await page.getByText('Opened on another device', { exact: true }).waitFor()
     else expect(await page.getByText('Opened on another device', { exact: true }).count()).toBe(0)
   })
@@ -211,6 +212,9 @@ describe('Open in Session menus', () => {
     await nativeRoutes(context, ['vscode', 'cursor', 'finder'], async (body) => { launches.push(body); return response.promise })
     const page = await context.newPage()
     await openSeed(page, scaffold.authenticatedUrl)
+    // The Host keeps one choice for all pages; an earlier case's successful launch saved one.
+    await saveClientState(page, { remove: ['dsh.open-in-app.choice'] })
+    await page.reload()
     const background = page.locator(`[data-row-key="session:${OTHER}"]`)
     await background.click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Open in', exact: true }).click()
@@ -224,7 +228,7 @@ describe('Open in Session menus', () => {
     await page.keyboard.press('Escape')
     response.resolve(502)
     await page.getByText('Could not open. Try again.', { exact: true }).waitFor()
-    expect(await page.evaluate(() => localStorage.getItem('dsh.open-in-app.choice'))).toBeNull()
+    expect(savedClientStateEntry(page, 'dsh.open-in-app.choice')).toBeNull()
     await background.hover()
     await background.getByRole('button', { name: /actions/i }).click()
     await expect.poll(() => page.getByRole('menuitem', { name: 'Open in', exact: true }).isEnabled()).toBe(true)
