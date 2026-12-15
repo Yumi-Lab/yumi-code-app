@@ -19,7 +19,7 @@ import {
 import {
   assertWarningDialogLayout, connectFreshWorkspace, connectFreshWorkspaceZh, dismissSessionPanel,
   newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel,
-  waitReporting, writeComposerDraft,
+  waitReporting, writeComposerDraft, settingsTrigger,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./snapshots/agent-team-panel', import.meta.url))
@@ -354,7 +354,7 @@ describe('web e2e: agent teamwork panel', () => {
       await closeModelMenu(page)
       await expect.poll(() => scaffold.ctx.agentTeams.isEnabled(agent)).toBe(enabled)
       await expect.poll(() => input.textContent()).toBe('')
-      await page.getByRole('button', { name: 'Account menu', exact: true }).focus()
+      await settingsTrigger(page).focus()
       await input.click()
       await page.keyboard.insertText('asdas')
       await expect.poll(() => input.textContent()).toBe('asdas')
@@ -649,7 +649,7 @@ describe('web e2e: agent teamwork panel', () => {
       expect(await trigger.evaluate(element => element === document.activeElement)).toBe(true)
       await page.keyboard.press('Enter')
       await panel.waitFor()
-      const outside = page.getByRole('button', { name: 'Account menu', exact: true })
+      const outside = settingsTrigger(page)
       await outside.focus()
       expect(await panel.count()).toBe(1)
       await page.keyboard.press('Escape')

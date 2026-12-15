@@ -641,7 +641,22 @@ export function credentialOnboardingStarted(page: Page): Promise<Request> {
   return page.waitForRequest(request => new URL(request.url()).pathname === '/api/llm/listConfigurableProviders')
 }
 
-/** Open Settings through the sidebar account menu.
+/**
+ * The sidebar footer button that opens Settings. With no account launcher
+ * composed, Settings renders this button itself; it is the only control in the
+ * footer, so a test that needs a stable footer target (to wait for the shell,
+ * to move the pointer or focus away) uses it too.
+ * @param scope - page or locator that holds the sidebar.
+ * @param locale - current UI language.
+ * @param options - `includeHidden` also matches the button while a closed drawer hides it.
+ * @returns the button.
+ */
+export function settingsTrigger(scope: Page | Locator, locale: 'en' | 'zh' | 'ja' = 'en', options: { includeHidden?: boolean } = {}): Locator {
+  const name = { en: 'Settings', zh: '设置', ja: '設定' }[locale]
+  return scope.getByRole('button', { name, exact: true, ...options }).and(scope.locator('[aria-haspopup="dialog"]'))
+}
+
+/** Open Settings through the sidebar Settings button.
  * A panel opened before the first Session-list pull lands closes again when
  * the onboarding coordinator mounts its first-run steps on that pull (#9234),
  * so a caller that opens Settings right after loading first waits for a state
@@ -651,17 +666,13 @@ export function credentialOnboardingStarted(page: Page): Promise<Request> {
  * @param locale - current UI language.
  */
 export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Promise<void> {
-  const labels = { en: ['Account menu', 'Settings'], zh: ['账号菜单', '设置'], ja: ['アカウントメニュー', '設定'] } as const
-  const trigger = page.getByRole('button', {
-    name: labels[locale][0], exact: true, includeHidden: true,
-  })
+  const trigger = settingsTrigger(page, locale, { includeHidden: true })
   await trigger.waitFor({ state: 'attached' })
   await revealNavigationDrawer(page, locale)
   if (!await trigger.isVisible()) {
     await page.getByRole('button', { name: { en: 'Open sidebar', zh: '打开侧边栏', ja: 'サイドバーを開く' }[locale], exact: true }).click()
   }
   await trigger.click()
-  await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
 }
 
 /** Client state key of the Session panel's docking preference, which the header toggle flips. */
