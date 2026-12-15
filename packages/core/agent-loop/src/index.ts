@@ -30,6 +30,8 @@ import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { ReactLoopAgent } from './agent.ts'
 import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
+import { DEFAULT_HARNESS_COMMAND } from './harness.ts'
+import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
 import type {} from './runtime-context.ts'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
@@ -156,7 +158,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-export { DEFAULT_MAX_PARALLEL_TOOL_CALLS }
+export { DEFAULT_MAX_PARALLEL_TOOL_CALLS, DEFAULT_HARNESS_COMMAND }
 
 /** Agent-loop plugin configuration. */
 export interface Config {
@@ -170,10 +172,19 @@ export interface Config {
    * @deprecated Create and resume Agents through `ctx.agents`.
    */
   agents?: unknown
+  /** Which engine runs a turn: this loop's own model and tool steps, or the Yumi Code harness as a child process. */
+  engine: AgentEngine
+  /** The harness executable when {@link engine} is `yumi-code`. */
+  harnessCommand: string
 }
+
+/** The engines a turn can run on. */
+export type AgentEngine = 'native' | 'yumi-code'
 
 const profileConfig = z.object({
   maxParallelToolCalls: z.number().step(1).min(1).default(DEFAULT_MAX_PARALLEL_TOOL_CALLS).volatile(),
+  engine: z.union(['native', 'yumi-code'] as const).default('native').description('Run turns on this loop (native) or on the Yumi Code harness (yumi-code).'),
+  harnessCommand: z.string().default(DEFAULT_HARNESS_COMMAND).description('The Yumi Code harness executable, a name on PATH or an absolute path.'),
   agents: z.any<unknown>().description('Deprecated and ignored. Create and resume Agents through ctx.agents.'),
 })
 
@@ -182,7 +193,7 @@ export class AgentLoop extends Service {
   static inject = ['agents', 'sessions', 'llm', 'tools', 'systemPrompt', 'sessionProjections', 'sessionData']
 
   /** Runtime schema for the parallel-call budget and the deprecated startup configuration. */
-  static Config: z<{ maxParallelToolCalls?: number; agents?: unknown }, Config> = profileConfig
+  static Config: z<{ maxParallelToolCalls?: number; agents?: unknown; engine?: AgentEngine; harnessCommand?: string }, Config> = profileConfig
 
   /** Validated configuration owned by the agent-loop service. */
   readonly config: Config
@@ -199,13 +210,13 @@ export class AgentLoop extends Service {
   private inboxProjectionHandle!: ProjectionHandle<InboxProjectionState>
 
   constructor(ctx: Context, config: Config)
-  constructor(ctx: Context, { agents, maxParallelToolCalls }: ReturnType<typeof profileConfig>) {
+  constructor(ctx: Context, { agents, maxParallelToolCalls, engine, harnessCommand }: ReturnType<typeof profileConfig>) {
     super(ctx, 'agentLoop')
 
     if (agents && (!Array.isArray(agents) || agents.length > 0)) {
       ctx.logger.warn('agent-loop.agents is deprecated and ignored. Create and resume Agents through ctx.agents.')
     }
-    this.config = { maxParallelToolCalls }
+    this.config = { maxParallelToolCalls, engine, harnessCommand }
     this.ownership = new FactoryOwnership(ctx.fiber)
     this.runtime = { ctx }
   }
@@ -218,6 +229,8 @@ export class AgentLoop extends Service {
     this.modelProjectionHandle = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
     this.inboxProjectionHandle = await ctx.sessionProjections.register(inboxProjectionDefinition)
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoop.setFactory()')
+    // The harness engine brings its own model list: the picker reads it from the harness (harness-models.ts).
+    if (this.config.engine === 'yumi-code') ctx.llm.registerAdapter([HARNESS_PROVIDER], new HarnessModelsAdapter(this.config.harnessCommand))
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
   }

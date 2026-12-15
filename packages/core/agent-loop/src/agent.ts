@@ -40,6 +40,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { ReactLoopInbox, type InboxProjectionState } from './inbox.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
+import { runHarnessTurn } from './harness.ts'
 
 /** Projected facts consumed by this driver; registration stays with the factory. */
 interface LoopProjections {
@@ -288,10 +289,7 @@ export class ReactLoopAgent implements Agent {
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": pre-step outside running phase`)
     const signal = this.phase.abort.signal
     const claimed = this.inbox.claim(target, position.turn)
-    const selection = this.model.current()
-    if (selection === undefined) {
-      throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`)
-    }
+    const selection = this.requireSelection()
     const toolStep = ToolStep.capture(this.loopCtx.tools, this)
     const assembly = await this.loopCtx.systemPrompt.assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })
     signal.throwIfAborted()
@@ -331,6 +329,10 @@ export class ReactLoopAgent implements Agent {
     try {
       while (true) {
         signal.throwIfAborted()
+        if (this.loopCtx.agentLoop.config.engine === 'yumi-code') {
+          turnEnds = await this.harnessTurn(phase, turn)
+          break
+        }
         const step = phase.step + 1
         const decision = await this.preStep(target, { turn, step })
         if (decision.kind === 'reject') {
@@ -418,6 +420,39 @@ export class ReactLoopAgent implements Agent {
     phase.wakeRequested = false
     phase.step = 0
     return true
+  }
+
+  /** The recorded model selection; no step or harness turn starts without one. */
+  private requireSelection(): NonNullable<ReturnType<AgentModel['current']>> {
+    const selection = this.model.current()
+    if (selection === undefined) {
+      throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`)
+    }
+    return selection
+  }
+
+  /** Run the whole turn on the Yumi Code harness instead of this loop's own steps (`engine: yumi-code`). */
+  private harnessTurn(phase: Extract<Phase, { kind: 'running' }>, turn: number): Promise<TurnEndReason> {
+    const selection = this.requireSelection()
+    return runHarnessTurn({
+      agent: this,
+      session: this.session,
+      turn,
+      signal: phase.abort.signal,
+      selection,
+      command: this.loopCtx.agentLoop.config.harnessCommand,
+      messages: this.inbox.claim('next-turn', turn),
+      attempt: step => new AssistantStreamAttempt(
+        this.session.id,
+        ++this.assistantAttemptCounter,
+        () => ++this.assistantStreamRevision,
+        turn,
+        step,
+        (frame) => { this.dispatch.emit('agent/assistant-stream', { frame }) },
+      ),
+      setStep: (step) => { phase.step = step },
+      approval: () => this.loopCtx.get('approval'),
+    })
   }
 
   private async step(decision: Extract<PreparedStep, { kind: 'enter' }>): Promise<StepEndReason | null> {
