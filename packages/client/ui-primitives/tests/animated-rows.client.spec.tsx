@@ -83,6 +83,13 @@ function naturalHeightRows(tree: HTMLElement, top = 0): void {
 }
 
 describe('AnimatedRows', () => {
+  it('marks the list busy only while its rows are still loading', () => {
+    const view = render(<AnimatedRows className="rows" role="tree" label="Sessions" rowKeys={[]} ready={false} busy resetKey="manual">{null}</AnimatedRows>)
+    expect(screen.getByRole('tree').getAttribute('aria-busy')).toBe('true')
+    view.rerender(<AnimatedRows className="rows" role="tree" label="Sessions" rowKeys={[]} ready resetKey="manual">{null}</AnimatedRows>)
+    expect(screen.getByRole('tree').hasAttribute('aria-busy')).toBe(false)
+  })
+
   it('settles initial arrivals and glides a subsequent pin reorder', () => {
     const view = render(rows(['a']))
     view.rerender(rows(['a', 'b']))

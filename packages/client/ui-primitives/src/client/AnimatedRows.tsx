@@ -14,6 +14,8 @@ export interface AnimatedRowsProps {
   /** Unique DOM-order keys matching the rendered data-row-key attributes. */
   rowKeys: readonly string[]
   ready: boolean
+  /** Marks the list `aria-busy` while its rows are still loading. */
+  busy?: boolean
   /** Changes that replace the view or reveal hidden rows settle immediately. */
   resetKey: string
 }
@@ -184,6 +186,7 @@ export class AnimatedRows extends Component<AnimatedRowsProps> {
         className={this.props.className}
         role={this.props.role}
         aria-label={this.props.label}
+        aria-busy={this.props.busy === true || undefined}
         onPointerDownCapture={() => { this.armed = true }}
         onKeyDownCapture={() => { this.armed = true }}
       >

@@ -672,6 +672,11 @@ export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Prom
   if (!await trigger.isVisible()) {
     await page.getByRole('button', { name: { en: 'Open sidebar', zh: '打开侧边栏', ja: 'サイドバーを開く' }[locale], exact: true }).click()
   }
+  // The account menu this button replaced mounted only once the Host answered; the button is there from the first
+  // paint, so wait for the first Session-list pull, which onboarding answers by closing an open panel (#9234). The
+  // Session tree is only in the page while the sidebar is open, hence after the steps above.
+  const sessions = page.getByRole('tree', { name: { en: 'Sessions', zh: '会话', ja: 'セッション' }[locale], exact: true, includeHidden: true })
+  await sessions.and(page.locator(':not([aria-busy])')).first().waitFor({ state: 'attached' })
   await trigger.click()
 }
 

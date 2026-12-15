@@ -690,6 +690,7 @@ function SessionTree({
         label={t('section.sessions')}
         rowKeys={rowKeys}
         ready={list.phase === 'ready' && workspaceReady && !nativeDragActive}
+        busy={list.phase !== 'ready'}
         resetKey={JSON.stringify([animationResetKey, watermarkMotionKey])}
       >
         {groups.length === 0 && (
@@ -757,6 +758,7 @@ function FlatList({
         label={t('section.sessions')}
         rowKeys={rows.length === 0 ? ['empty'] : rows.map(row => `session:${row.id}`)}
         ready={list.phase === 'ready' && workspaceReady && drag === null}
+        busy={list.phase !== 'ready'}
         resetKey={animationResetKey}
       >
         {rows.length === 0 && (
