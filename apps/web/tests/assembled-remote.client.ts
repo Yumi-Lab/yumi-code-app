@@ -16,7 +16,7 @@ import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src
 // Drift makes `welcomeAcknowledged` stop suppressing the Preview Notice, and the cases that set it fail.
 const WELCOME_NOTICE_SETTINGS_NAMESPACE = 'ui-settings-general'
 const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
-const WELCOME_NOTICE_VERSION = '2026-09-28.1'
+const WELCOME_NOTICE_VERSION = '2026-12-16.1'
 
 interface SessionSummary {
   readonly sessionId: string
