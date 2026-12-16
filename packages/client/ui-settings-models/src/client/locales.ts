@@ -900,7 +900,7 @@ export const fr = {
   create: 'Créer un fournisseur',
   creating: 'Création…',
   welcomeTitle: "Avis d'aperçu",
-  welcomeBody: 'Yumi Code est en version préliminaire. Ses fonctions et les API des plugins vont encore évoluer avant de se stabiliser, et certaines parties restent à améliorer. Les fonctions pour développeurs s’activent dans les Réglages.\n\nChaque tour s’exécute sur le moteur Yumi Code avec le modèle que vous choisissez. Vos retours nous aident à choisir quoi améliorer en premier.',
+  welcomeBody: 'Yumi Code est en version préliminaire. Ses fonctions et les API des plugins vont encore évoluer avant de se stabiliser, et certaines parties restent à améliorer. Les fonctions pour développeurs s’activent dans les Réglages.\n\nChaque tour s’exécute sur le harnais Yumi Code avec le modèle que vous choisissez. Vos retours nous aident à choisir quoi améliorer en premier.',
   welcomeContinue: 'Continuer',
   welcomeError: "L'accusé de réception n'a pas pu être enregistré. Veuillez réessayer.",
   accountTitle: 'Compte Yumi Code',
