@@ -34,7 +34,7 @@ Mount the row with the file that holds the entries:
     file: !!js dshHomePath('state', 'client-state.json')
 ```
 
-A save body names the keys a page changed since its previous save: `{ "set": { key: value }, "remove": [key] }`. A body that is not JSON, carries a field other than `set` and `remove`, holds a non-string value or key, or exceeds the size limit is refused with status 422 and `{ error: { code, message, location } }`, where `location` names the faulty field, for example `["body", "set", "theme"]` or `["body", "remove", 2]`. Codes: `client-state/invalid-body`, `client-state/too-large`; a file that cannot be written answers 500 with `client-state/write-failed`.
+A save body names the keys a page changed since its previous save: `{ "set": { key: value }, "remove": [key] }`. A body that is not JSON, carries a field other than `set` and `remove`, holds a non-string value or key, or exceeds the size limit is refused with status 422 and `{ error: { code, message, location, doc } }`, where `location` names the faulty field, for example `["body", "set", "theme"]` or `["body", "remove", 2]`, and `doc` links to the error's entry on the documentation page the Host serves at `GET /api/client-state/docs`, built on the advertised root (`publicUrl`, or the listener origin). Codes: `client-state/invalid-body`, `client-state/too-large`; a file that cannot be written answers 500 with `client-state/write-failed`.
 
 -----
 

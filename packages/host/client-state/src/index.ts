@@ -15,12 +15,16 @@ import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { CLIENT_STATE_GLOBAL, CLIENT_STATE_PATH } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-host-webserver'
-import { entriesRefusal, parseClientStateChange, type Refusal } from './change.ts'
+import type {} from '@deepseek-ai/dsh-web-app'
+import {
+  CLIENT_STATE_DOC_PATH, CLIENT_STATE_ERRORS, entriesRefusal, parseClientStateChange, type ClientStateErrorCode, type Refusal,
+} from './change.ts'
 
 /** Stable plugin name. */
 export const name = 'host-client-state'
-/** The shared API channel owns the save route; the web server renders the snapshot into each page. */
-export const inject = ['connection', 'webServer']
+/** The shared API channel owns the routes; the web server renders the snapshot into each page; the Web app gives the
+ * advertised root the documentation links are built on. */
+export const inject = ['connection', 'webServer', 'webApp']
 
 /** Where the saved entries live. */
 export interface Config {
@@ -34,13 +38,20 @@ export const Config: z<Config> = z.object({
 })
 
 /**
- * Answer a refused save with the shared error shape.
- * @param refusal - what was wrong and where.
- * @returns a 422 JSON response.
+ * Escape text for an HTML page.
+ * @param text - raw text.
+ * @returns the escaped text.
  */
-function refuse(refusal: Refusal): Response {
-  return Response.json({ error: refusal }, { status: 422 })
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"]/gu, char => `&#${char.charCodeAt(0)};`)
 }
+
+/** The documentation page, built from the error table so a new code gets its anchor. */
+const DOC_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Client state save route</title></head><body>
+<h1>POST ${CLIENT_STATE_PATH}</h1>
+<p>Saves the keys a page changed: <code>{ "set": { key: value }, "remove": [key] }</code>, string values and keys only, no other field. Success answers 204. An error answers <code>{ "error": { "code", "message", "location", "doc" } }</code>, where <code>location</code> is the path of the faulty field, for example <code>["body", "remove", 2]</code>.</p>
+${Object.entries(CLIENT_STATE_ERRORS).map(([code, meaning]) => `<h2 id="${code}">${code}</h2><p>${escapeHtml(meaning)}</p>`).join('\n')}
+</body></html>`
 
 /**
  * Read the saved entries; a missing file is an empty set.
@@ -75,6 +86,11 @@ async function load(file: string): Promise<Record<string, string>> {
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const { file } = Config(config)
   let entries = await load(file)
+  // Relative to the advertised root, so a prefix-stripping proxy deployment keeps its prefix.
+  const doc = (code: ClientStateErrorCode): string =>
+    new URL(`${CLIENT_STATE_DOC_PATH.slice(1)}#${code}`, ctx.webApp.getAdvertisedUrl()).href
+  const answer = (refusal: Refusal | { code: 'client-state/write-failed'; message: string; location: [] }, status: number): Response =>
+    Response.json({ error: { ...refusal, doc: doc(refusal.code) } }, { status })
   let writing: Promise<void> = Promise.resolve()
 
   // Only the owner's pages carry the snapshot; a shared page's Peer has another principal kind.
@@ -90,7 +106,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     requestBody: 'buffered',
     fetch: async (request) => {
       const parsed = parseClientStateChange(await request.text())
-      if (!parsed.ok) return refuse(parsed.refusal)
+      if (!parsed.ok) return answer(parsed.refusal, 422)
       const { change } = parsed
       // Saves merge in arrival order and reach pages loaded from now on before the file write lands, so a page
       // reloaded right after a change loads it. The file is replaced whole, never left half-written; a failed
@@ -108,9 +124,16 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         await job
       } catch (error) {
         ctx.logger.error('client state: the save could not be written', error)
-        return Response.json({ error: { code: 'client-state/write-failed', message: String(error), location: [] } }, { status: 500 })
+        return answer({ code: 'client-state/write-failed', message: String(error), location: [] }, 500)
       }
       return new Response(null, { status: 204 })
     },
   }), 'client-state: save route')
+
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: CLIENT_STATE_DOC_PATH,
+    methods: ['GET'],
+    requestBody: 'buffered',
+    fetch: () => Promise.resolve(new Response(DOC_PAGE, { headers: { 'content-type': 'text/html; charset=utf-8' } })),
+  }), 'client-state: documentation route')
 }

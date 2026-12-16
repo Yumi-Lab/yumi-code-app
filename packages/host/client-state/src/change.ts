@@ -3,11 +3,24 @@
  * @module
  */
 
-import { CLIENT_STATE_MAX_CHARS, type ClientStateChange } from '@deepseek-ai/dsh-client-store'
+import { CLIENT_STATE_MAX_CHARS, CLIENT_STATE_PATH, type ClientStateChange } from '@deepseek-ai/dsh-client-store'
+
+/** Where the Host serves the save route's documentation, which every error answer links to. */
+export const CLIENT_STATE_DOC_PATH = `${CLIENT_STATE_PATH}/docs`
+
+/** Every error code the save route answers, with what it means and how to retry; the documentation page lists them. */
+export const CLIENT_STATE_ERRORS = {
+  'client-state/invalid-body': 'The body is not `{ "set": { key: value }, "remove": [key] }` with string values and keys. `location` names the faulty field or index; fix it and send the save again.',
+  'client-state/too-large': `The body exceeds ${CLIENT_STATE_MAX_CHARS} characters. Send fewer or shorter entries.`,
+  'client-state/write-failed': 'The Host kept the change but could not write its file (status 500). The change is written with the next save; check the Host log and disk.',
+} as const
+
+/** A stable error code of the save route. */
+export type ClientStateErrorCode = keyof typeof CLIENT_STATE_ERRORS
 
 /** One refused save: stable code, actionable message and the failing location. */
 export interface Refusal {
-  code: 'client-state/invalid-body' | 'client-state/too-large'
+  code: Exclude<ClientStateErrorCode, 'client-state/write-failed'>
   message: string
   location: (string | number)[]
 }

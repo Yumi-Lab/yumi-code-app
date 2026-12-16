@@ -34,7 +34,7 @@ Yumi Code 把浏览器偏好保存在 Host 上，而不是浏览器的 Web Stora
     file: !!js dshHomePath('state', 'client-state.json')
 ```
 
-保存请求体列出页面自上次保存以来改动的键：`{ "set": { key: value }, "remove": [key] }`。请求体不是 JSON、含有 `set` 和 `remove` 以外的字段、含有非字符串的值或键，或超过大小上限时，以状态 422 和 `{ error: { code, message, location } }` 拒绝，`location` 指出出错的字段，例如 `["body", "set", "theme"]` 或 `["body", "remove", 2]`。错误码：`client-state/invalid-body`、`client-state/too-large`；文件无法写入时返回 500 和 `client-state/write-failed`。
+保存请求体列出页面自上次保存以来改动的键：`{ "set": { key: value }, "remove": [key] }`。请求体不是 JSON、含有 `set` 和 `remove` 以外的字段、含有非字符串的值或键，或超过大小上限时，以状态 422 和 `{ error: { code, message, location, doc } }` 拒绝，`location` 指出出错的字段，例如 `["body", "set", "theme"]` 或 `["body", "remove", 2]`；`doc` 链接到 Host 在 `GET /api/client-state/docs` 提供的文档页中该错误的条目，基于对外公布的根地址（`publicUrl`，或监听地址）生成。错误码：`client-state/invalid-body`、`client-state/too-large`；文件无法写入时返回 500 和 `client-state/write-failed`。
 
 -----
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CLIENT_STATE_GLOBAL, CLIENT_STATE_PATH } from '@deepseek-ai/dsh-client-store'
-import { parseClientStateChange } from '../src/change.ts'
+import { CLIENT_STATE_DOC_PATH, CLIENT_STATE_ERRORS, parseClientStateChange } from '../src/change.ts'
 import { apply } from '../src/index.ts'
 
 describe('parseClientStateChange', () => {
@@ -48,20 +48,25 @@ describe('client-state plugin', () => {
   /**
    * Run the plugin against a recorded context.
    * @param file - state file.
-   * @returns the injection listener and the registered route.
+   * @returns the injection listener, the save route and the documentation route.
    */
   async function start(file: string) {
     let inject: ((table: unknown[], peer: { principal: unknown }) => void) | undefined
-    let route: { path: string; fetch: (request: Request) => Promise<Response> } | undefined
+    type Route = { path: string; methods: string[]; fetch: (request: Request) => Promise<Response> }
+    const routes = new Map<string, Route>()
     const ctx = {
       on: (_event: string, listener: typeof inject) => { inject = listener },
       effect: (setup: () => unknown) => setup(),
-      connection: { fetch: { register: (r: typeof route) => { route = r; return async () => undefined } } },
+      connection: { fetch: { register: (r: Route) => { routes.set(r.path, r); return async () => undefined } } },
+      // A prefix-stripping proxy root: the documentation link must keep its path.
+      webApp: { getAdvertisedUrl: () => ADVERTISED_URL },
       logger: { error: () => undefined },
     }
     await apply(ctx as never, { file })
-    return { inject: inject!, route: route! }
+    return { inject: inject!, route: routes.get(CLIENT_STATE_PATH)!, docs: routes.get(CLIENT_STATE_DOC_PATH)! }
   }
+
+  const ADVERTISED_URL = 'https://example.test/code/'
 
   /**
    * Post one save body.
@@ -95,6 +100,7 @@ describe('client-state plugin', () => {
     expect(refused.status).toBe(422)
     expect(await refused.json()).toEqual({ error: {
       code: 'client-state/invalid-body', message: 'entry "theme" must be a string', location: ['body', 'set', 'theme'],
+      doc: 'https://example.test/code/api/client-state/docs#client-state/invalid-body',
     } })
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ theme: 'dark', width: '640' })
   })
@@ -105,7 +111,11 @@ describe('client-state plugin', () => {
     const { inject, route } = await start(join(dir, 'state', 'client-state.json'))
     // A regular file where the state directory belongs makes every write fail.
     writeFileSync(join(dir, 'state'), '')
-    expect((await post(route, '{"set":{"theme":"dark"},"remove":[]}')).status).toBe(500)
+    const failed = await post(route, '{"set":{"theme":"dark"},"remove":[]}')
+    expect(failed.status).toBe(500)
+    expect(await failed.json()).toMatchObject({ error: {
+      code: 'client-state/write-failed', doc: 'https://example.test/code/api/client-state/docs#client-state/write-failed',
+    } })
     const table: unknown[] = []
     inject(table, { principal: { kind: 'owner' } })
     expect(table).toEqual([{ kind: 'global', name: CLIENT_STATE_GLOBAL, value: { theme: 'dark' } }])
@@ -120,5 +130,17 @@ describe('client-state plugin', () => {
     const table: unknown[] = []
     ;(await start(file)).inject(table, { principal: { kind: 'owner' } })
     expect(table).toEqual([{ kind: 'global', name: CLIENT_STATE_GLOBAL, value: { a: '1' } }])
+  })
+
+  it('serves the documentation every refusal links to, one anchor per code', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'client-state-'))
+    dirs.push(dir)
+    const { docs } = await start(join(dir, 'client-state.json'))
+    expect(docs.methods).toEqual(['GET'])
+    const page = await docs.fetch(new Request(`http://host${CLIENT_STATE_DOC_PATH}`))
+    expect(page.headers.get('content-type')).toMatch(/^text\/html/)
+    const html = await page.text()
+    for (const code of Object.keys(CLIENT_STATE_ERRORS)) expect(html).toContain(`id="${code}"`)
+    expect(html).toContain('"remove"')
   })
 })
