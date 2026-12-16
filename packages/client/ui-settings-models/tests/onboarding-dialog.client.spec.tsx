@@ -10,6 +10,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { DeepSeekOnboardingDialog } from '../src/client/DeepSeekOnboardingDialog.tsx'
+import { OnboardingModal } from '../src/client/OnboardingModal.tsx'
 import type { DeepSeekOnboardingDialogProps } from '../src/client/DeepSeekOnboardingDialog.tsx'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { ModelsSettingsStore } from '../src/client/store.ts'
@@ -204,6 +205,20 @@ describe('DeepSeekOnboardingDialog', () => {
 
     view.unmount()
     expect(appRoot.inert).toBe(true)
+  })
+
+  it('keeps the product inert until the last of two dialogs closes, whichever closes first', () => {
+    const appRoot = document.createElement('div')
+    appRoot.id = 'root'
+    document.body.append(appRoot)
+    const before = appRoot.inert
+    // The account screen opens first and closes first, under the welcome notice still shown.
+    const first = render(<OnboardingModal title="first">first</OnboardingModal>)
+    const second = render(<OnboardingModal title="second">second</OnboardingModal>)
+    first.unmount()
+    expect(appRoot.inert).toBe(true)
+    second.unmount()
+    expect(appRoot.inert).toBe(before)
   })
 
   it('requires a non-blank key before Save and continue is available', async () => {

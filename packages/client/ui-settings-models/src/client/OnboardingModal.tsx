@@ -8,6 +8,12 @@ import css from './OnboardingModal.module.css'
 const ignoreImplicitDismiss = (): void => {}
 
 /**
+ * Onboarding dialogs open at once (the account screen under the welcome notice), and the root's state before the
+ * first. They may close in any order: only the last one gives the root back.
+ */
+const rootLock = { open: 0, before: false }
+
+/**
  * Render a blocking onboarding dialog and keep the application root inert.
  * @param props.title - accessible and visible dialog title.
  * @param props.focusTitle - focus the title when the step has no form control.
@@ -26,9 +32,13 @@ export function OnboardingModal({
   useEffect(() => {
     const appRoot = document.getElementById('root')
     if (appRoot === null) return
-    const previous = appRoot.inert
+    if (rootLock.open === 0) rootLock.before = appRoot.inert
+    rootLock.open += 1
     appRoot.inert = true
-    return () => { appRoot.inert = previous }
+    return () => {
+      rootLock.open -= 1
+      if (rootLock.open === 0) appRoot.inert = rootLock.before
+    }
   }, [])
 
   useEffect(() => {
