@@ -1,1 +1,1 @@
-![DSH badge skill feature preview](preview.svg)
+![Yumi Code badge skill feature preview](preview.svg)
