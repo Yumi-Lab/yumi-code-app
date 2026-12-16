@@ -284,6 +284,11 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.turnErrorDetail {
+  display: block;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .turnErrorCode {
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-markdown-code-block-small);

@@ -174,6 +174,10 @@ function TurnErrorItem({ node, t }: {
       <div className={css.turnErrorCopy}>
         <span className={css.turnErrorTitle}>{node.code === 'ACCOUNT_SIGNED_OUT' || node.code === 'INTERRUPTED' ? t('message.taskStopped') : t('message.turnError')}</span>
         <span className={css.turnErrorMessage}>{failureMessage(node.message, node.code, t)}</span>
+        {/* The harness's own words stay readable under the translated line. */}
+        {node.code === 'ACCOUNT_SIGN_IN_REQUIRED' && node.message !== ''
+          ? <span className={css.turnErrorDetail}>{node.message}</span>
+          : null}
       </div>
       {node.code !== undefined && node.code !== 'INTERRUPTED' && <code className={css.turnErrorCode}>{node.code}</code>}
     </div>

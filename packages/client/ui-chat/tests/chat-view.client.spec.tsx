@@ -2812,6 +2812,15 @@ describe('ChatView', () => {
     expect(view.queryByRole('button', { name: '去充值' })).toBeNull()
   })
 
+  it('translates a missing Yumi account and keeps the harness message as a detail', () => {
+    const refusal = 'No Yumi account is connected. Run `yumi-code account login` to sign in.'
+    const h = makeHarness({ nodes: [
+      user(1, 'try'), { ...turnError(2, 'ACCOUNT_SIGN_IN_REQUIRED'), message: refusal },
+    ] })
+    const view = render(<h.ChatView {...h.props} />)
+    expect(view.getByRole('status').textContent).toBe(`本轮运行失败请先登录 Yumi Code 账号后继续。${refusal}ACCOUNT_SIGN_IN_REQUIRED`)
+  })
+
   it('renders the max-tokens notice with localized guidance, distinct from turn errors', () => {
     const h = makeHarness({ nodes: [user(1, 'try'), assistant(2, 'truncated'), turnMaxTokens(3)] })
     const view = render(<h.ChatView {...h.props} />)
