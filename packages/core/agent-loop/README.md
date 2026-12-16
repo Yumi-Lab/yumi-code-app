@@ -120,6 +120,8 @@ If the Goal driver rejects a returned round at the queue head, that wake ends wi
 
 Before closing a failed step, the driver records an error result for each unanswered assistant tool call. A recorded `tool/call` without a committed result receives `TOOL_OUTCOME_UNKNOWN`; a request without a call record receives `TOOL_NOT_STARTED`. Committed results remain intact, started dispatches settle before recovery, and the turn retains the original failure. These results let later requests use paired tool history without automatically retrying uncertain operations.
 
+On the Yumi Code harness engine, a harness that refuses to start without a Yumi account (`startup_failure_reason: "yumi_account_required"` on its stream-json result) ends the turn with `ACCOUNT_SIGN_IN_REQUIRED` and the harness's own message. The Host answers the account state on `GET /api/yumi-account` and starts the harness's browser sign-in (`account login`) on `POST /api/yumi-account/login`; the page shows its account screen while the state is `required`. The account key stays with the harness and never reaches the page.
+
 </details>
 
 -----

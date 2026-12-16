@@ -49,12 +49,14 @@ export interface HarnessTurnHost {
   attempt(step: number): AssistantStreamAttempt
   /** Records the step the loop is in, for cancellation and error reporting. */
   setStep(step: number): void
+  /** Tells the account screen the harness refused to start for want of a Yumi account. */
+  accountRequired(message: string): void
   /** The approval service, when one is mounted. */
   approval(): { request(req: { agent: Agent; toolName: string; callId?: ToolCallId; signal?: AbortSignal }): Promise<string> } | undefined
 }
 
 /** One harness output line, as far as this translation reads it. */
-interface HarnessLine {
+export interface HarnessLine {
   type: string
   subtype?: string
   status?: string
@@ -65,6 +67,29 @@ interface HarnessLine {
   is_error?: boolean
   result?: string
   errors?: unknown
+  /** Why the harness stopped before any session, on its start-failure `result` line. */
+  startup_failure_reason?: string
+}
+
+/**
+ * The start-failure reason of a harness built for the public Yumi Code release when no Yumi account is signed in, or
+ * the gateway refuses its key.
+ */
+export const HARNESS_ACCOUNT_REQUIRED_REASON = 'yumi_account_required'
+
+/**
+ * The turn ending a harness `result` line reports. A launch refused for want of a Yumi account ends with
+ * `ACCOUNT_SIGN_IN_REQUIRED` and the harness's own message, so the UI asks for the sign-in instead of showing an error.
+ * @param line - the `result` line.
+ * @returns the reason `turn/end` records.
+ */
+export function harnessResultEnding(line: HarnessLine): TurnEndReason {
+  if (line.subtype === 'success' && line.is_error !== true) return { kind: 'completed' }
+  if (line.startup_failure_reason === HARNESS_ACCOUNT_REQUIRED_REASON) {
+    const [message] = Array.isArray(line.errors) ? line.errors as unknown[] : []
+    return { kind: 'error', error: { message: typeof message === 'string' ? message : HARNESS_ACCOUNT_REQUIRED_REASON, code: 'ACCOUNT_SIGN_IN_REQUIRED' } }
+  }
+  return { kind: 'error', error: { message: line.result ?? JSON.stringify(line.errors ?? line.subtype), code: 'UNKNOWN' } }
 }
 
 interface HarnessUsage {
@@ -293,9 +318,8 @@ export async function runHarnessTurn(host: HarnessTurnHost): Promise<TurnEndReas
         }
         break
       case 'result':
-        ending = line.subtype === 'success' && line.is_error !== true
-          ? { kind: 'completed' }
-          : { kind: 'error', error: { message: line.result ?? JSON.stringify(line.errors ?? line.subtype), code: 'UNKNOWN' } }
+        ending = harnessResultEnding(line)
+        if (ending.kind === 'error' && ending.error.code === 'ACCOUNT_SIGN_IN_REQUIRED') host.accountRequired(ending.error.message)
         break
     }
   }

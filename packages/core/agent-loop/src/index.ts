@@ -34,6 +34,9 @@ import { join } from 'node:path'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { installHarness } from './harness-install.ts'
 import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
+import type {} from '@deepseek-ai/dsh-client-connection'
+import { YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_PATH, type YumiAccountState } from '@deepseek-ai/dsh-client-store'
+import { YumiAccount } from './yumi-account.ts'
 import type {} from './runtime-context.ts'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
@@ -218,6 +221,8 @@ export class AgentLoop extends Service {
   }
   /** The harness path being resolved for this service's lifetime; cleared on failure so the next turn retries. */
   private harnessPath: Promise<string> | undefined
+  /** The Yumi account the harness requires; asked only when turns run on the harness. */
+  readonly yumiAccount: YumiAccount = new YumiAccount(() => this.harnessCommand())
   private modelProjectionHandle!: ProjectionHandle<ModelSelectionProjectionState>
   private inboxProjectionHandle!: ProjectionHandle<InboxProjectionState>
 
@@ -243,6 +248,23 @@ export class AgentLoop extends Service {
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoop.setFactory()')
     // The harness engine brings its own model list: the picker reads it from the harness (harness-models.ts).
     if (this.config.engine === 'yumi-code') ctx.llm.registerAdapter([HARNESS_PROVIDER], new HarnessModelsAdapter(() => this.harnessCommand()))
+    // The account screen's routes, where a page can reach this Host.
+    ctx.inject(['connection'], (routeCtx) => {
+      const answer = async (state: Promise<YumiAccountState> | YumiAccountState): Promise<Response> => Response.json(await state)
+      const harness = this.config.engine === 'yumi-code'
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_ACCOUNT_PATH,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        fetch: () => answer(harness ? this.yumiAccount.status() : { state: 'not-required' }),
+      }), 'agent-loop: Yumi account state route')
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_ACCOUNT_LOGIN_PATH,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: () => answer(harness ? this.yumiAccount.signIn() : { state: 'not-required' }),
+      }), 'agent-loop: Yumi account sign-in route')
+    })
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)
   }

@@ -10,6 +10,7 @@ import {
 import type {
   ChatNodeOwnerProps, ChatNodeViewProps, ChatViewSlotProps, UserContentAttachment, UserContentData, UserContentInput,
 } from '../contract/slots.ts'
+import { YUMI_ACCOUNT_CHECK_EVENT } from '@deepseek-ai/dsh-client-store'
 import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract/snapshot.ts'
 import { CommandStatusRow } from './CommandStatusRow.tsx'
 import { CompactionItem, type CompactionRowInjected } from './CompactionItem.tsx'
@@ -163,6 +164,10 @@ function TurnErrorItem({ node, t }: {
   node: TurnErrorNode
   t: ChatViewSlotProps['t']
 }) {
+  // A turn the harness refused for want of a Yumi account brings the account screen back.
+  useEffect(() => {
+    if (node.code === 'ACCOUNT_SIGN_IN_REQUIRED') globalThis.dispatchEvent(new Event(YUMI_ACCOUNT_CHECK_EVENT))
+  }, [node.code])
   return (
     <div className={css.turnErrorRow} role="status">
       <StateDot state="error" className={css.turnErrorDot} />

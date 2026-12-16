@@ -30,6 +30,12 @@
       "path": "../../llm/llm"
     },
     {
+      "path": "../../client/store"
+    },
+    {
+      "path": "../../client/connection/tsconfig.host.json"
+    },
+    {
       "path": "../../core/session"
     },
     {

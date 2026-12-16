@@ -120,6 +120,8 @@ loop 在发布工厂前等待必需的注册完成。它对模型选择和 inbox
 
 关闭失败步骤之前，驱动器为每个尚无结果的 assistant 工具调用记录错误结果。已有 `tool/call` 记录但尚无已提交结果的调用获得 `TOOL_OUTCOME_UNKNOWN`；没有调用记录的请求获得 `TOOL_NOT_STARTED`。已提交的结果保持完整，已启动的派发先结算再恢复，轮次保留原始失败。这些结果让后续请求使用配对完整的工具历史，而不自动重试结果不明的操作。
 
+使用 Yumi Code 外部 harness 引擎时，若 harness 因没有 Yumi 账号而拒绝启动（其 stream-json 结果带有 `startup_failure_reason: "yumi_account_required"`），轮次以 `ACCOUNT_SIGN_IN_REQUIRED` 和 harness 自己的消息结束。Host 在 `GET /api/yumi-account` 返回账号状态，并在 `POST /api/yumi-account/login` 启动 harness 的浏览器登录（`account login`）；状态为 `required` 时页面显示账号界面。账号密钥只留在 harness 中，从不到达页面。
+
 </details>
 
 -----

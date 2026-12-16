@@ -452,6 +452,7 @@ export class ReactLoopAgent implements Agent {
         (frame) => { this.dispatch.emit('agent/assistant-stream', { frame }) },
       ),
       setStep: (step) => { phase.step = step },
+      accountRequired: (message) => { this.loopCtx.agentLoop.yumiAccount.required(message) },
       approval: () => this.loopCtx.get('approval'),
     })
   }

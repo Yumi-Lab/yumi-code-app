@@ -71,6 +71,17 @@ interface PageTransportGlobal {
 }
 
 /**
+ * Call an owner-only Host route from the page, through the page's transport when the shell gives one.
+ * @param path - the route, from the Host root (`/api/...`); resolved against the page base, so a proxy prefix stays.
+ * @param init - request options.
+ * @returns the Host's answer.
+ */
+export function fetchHostRoute(path: string, init: RequestInit = {}): Promise<Response> {
+  const send = (globalThis as PageTransportGlobal).__DSH_TRANSPORT__?.fetch ?? ((input, options) => fetch(input, options))
+  return send(new URL(path.slice(1), document.baseURI), init)
+}
+
+/**
  * Read the Host snapshot from the page.
  * @returns the saved entries, or undefined when the Host injected none.
  * @throws {TypeError} When the injected value is not a string-to-string record.
@@ -112,9 +123,7 @@ function createClientState(): ClientState {
       else change.set[key] = value
     }
     dirty.clear()
-    const send = (globalThis as PageTransportGlobal).__DSH_TRANSPORT__?.fetch ?? ((input, init) => fetch(input, init))
-    const url = new URL(CLIENT_STATE_PATH.slice(1), document.baseURI)
-    send(url, {
+    fetchHostRoute(CLIENT_STATE_PATH, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(change),
