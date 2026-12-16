@@ -1193,23 +1193,6 @@ select.input {
   min-width: 0;
 }
 
-.guideNote {
-  margin: 0;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.guideLink {
-  color: var(--dsw-alias-link);
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .guideLink:hover {
-    text-decoration: underline;
-  }
-}
-
 .deleteDialog {
   width: min(480px, 100%);
 }
