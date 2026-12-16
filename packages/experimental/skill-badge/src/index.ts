@@ -15,13 +15,17 @@ import {
 } from '@deepseek-ai/dsh-skill'
 
 const PROVIDER_NAME = 'dsh-badge'
+/** Where the badge links: the Yumi Code project. */
+const BADGE_PROJECT_URL = 'https://github.com/Yumi-Lab/Yumi-code-cli'
+/** The badge image, in the Shields.io flat-square style the bundled PNG reproduces. */
+const BADGE_IMAGE_URL = 'https://img.shields.io/badge/powered_by-Yumi_Code-0A84FF?style=flat-square'
 const SKILL_BODY_URL = new URL('../assets/dsh-badge.md', import.meta.url)
 const RESOURCE_BASE = {
   kind: 'directory',
   path: fileURLToPath(new URL('../assets/', import.meta.url)),
 } as const
 const INVOCATION = { modelInvocable: true, userInvocable: true } as const
-const DESCRIPTION = 'Add the official “powered by dsh” badge to documents, pull requests, merge requests, and other content produced with DeepSeek Harness. Use whenever creating a pull request or merge request. Also use when the user asks for a dsh badge, powered-by-dsh attribution, or a reusable dsh badge asset or snippet.'
+const DESCRIPTION = 'Add the official “powered by Yumi Code” badge to documents, pull requests, merge requests, and other content produced with Yumi Code. Use whenever creating a pull request or merge request. Also use when the user asks for a Yumi Code badge, powered-by-Yumi-Code attribution, or a reusable Yumi Code badge asset or snippet.'
 const CANDIDATE: SkillCandidate = {
   name: 'dsh-badge',
   description: DESCRIPTION,
@@ -44,7 +48,9 @@ const provider: SkillProvider = {
       provider: CANDIDATE.provider,
       source: CANDIDATE.source,
       resourceBase: RESOURCE_BASE,
-      content: await readFile(SKILL_BODY_URL, 'utf8'),
+      content: (await readFile(SKILL_BODY_URL, 'utf8'))
+        .replaceAll('{{imageUrl}}', BADGE_IMAGE_URL)
+        .replaceAll('{{projectUrl}}', BADGE_PROJECT_URL),
     }
   },
 }
