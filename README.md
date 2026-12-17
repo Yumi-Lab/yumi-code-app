@@ -16,6 +16,47 @@ Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
+### Install and launch the web UI
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
+```
+
+The installer needs git, a C compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`) and a Node.js version within the `engines.node` range of [package.json](package.json). When git or Node is missing, it says what to install and stops; it never installs Node itself. It clones the app into `~/.yumi-code/app`, runs the pnpm version named in `packageManager` through corepack (installing corepack with npm on Node 25 and later, which no longer ship it), installs the dependencies, builds the app, and writes a `yumi-code-web` launcher in `~/.local/bin`, or in `/usr/local/bin` when `~/.local/bin` is not on `PATH`.
+
+On macOS, the build also compiles the Computer Use animator, whose Swift package needs a Swift toolchain newer than 6.0.3. With an older one, the build stops there; skip the animator and run the installer again:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | YUMI_SKIP_ANIMATOR=1 sh
+```
+
+Start the web UI:
+
+```sh
+yumi-code-web
+```
+
+It opens the UI in the default browser. Useful options:
+
+- `--port <port>`: the listen port; `0` lets the system pick a free one.
+- `--no-open`: do not open the browser.
+- `--host <address>`: the bind address, one IPv4 or IPv6 address of a local interface; wildcard addresses are refused.
+
+`yumi-code-web --help` lists the others.
+
+The first turn needs a Yumi account: the harness starts no agent without one. Sign in from the account screen the app shows (a new e-mail address creates the account), or set `YUMI_ACCOUNT_KEY` to an account key before starting `yumi-code-web`.
+
+To update, run the installer again: it pulls the latest app and rebuilds it.
+
+To uninstall, delete the app and its launcher:
+
+```sh
+rm -rf ~/.yumi-code/app
+rm -f ~/.local/bin/yumi-code-web /usr/local/bin/yumi-code-web
+```
+
+The app's data (sessions, settings and the downloaded harness) stays in `~/.dsh`; delete that folder too to remove everything.
+
 ### Run from source
 
 The app hands each turn to the Yumi Code harness. It downloads the binary for your platform (`yumi-code-<os>-<arch>`, for example `yumi-code-darwin-arm64`) from the [latest Yumi-code-cli release](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest), checks it against the release's `.sha256` file, refuses it if the digest differs, and installs it in `~/.dsh/bin` (or `$DSH_HOME/bin`). Offline, the copy installed earlier keeps working. To run a harness of your own, set `harnessCommand` on the profile's `agent-loop` entry to its path.
