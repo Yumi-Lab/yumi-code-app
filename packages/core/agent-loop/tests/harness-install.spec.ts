@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HARNESS_RELEASE, installHarness } from '../src/harness-install.ts'
 
-const ASSET = 'yumi-linux-amd64'
+const ASSET = 'yumi-code-linux-amd64'
 const digest = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
 
 /** A release server shaped like GitHub's: `latest/download/<asset>` redirects to the stored file. */
@@ -45,10 +45,15 @@ describe('installHarness', () => {
 
   it('names the release asset per platform in one place', () => {
     expect(HARNESS_RELEASE.baseUrl).toBe('https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/')
-    expect(HARNESS_RELEASE.asset('darwin', 'arm64')).toBe('yumi-darwin-arm64')
-    expect(HARNESS_RELEASE.asset('linux', 'x64')).toBe('yumi-linux-amd64')
-    expect(HARNESS_RELEASE.asset('linux', 'arm')).toBe('yumi-linux-armhf')
-    expect(HARNESS_RELEASE.asset('win32', 'x64')).toBe('yumi-windows-amd64.exe')
+    expect(HARNESS_RELEASE.asset('darwin', 'arm64')).toBe('yumi-code-darwin-arm64')
+    expect(HARNESS_RELEASE.asset('darwin', 'x64')).toBe('yumi-code-darwin-amd64')
+    expect(HARNESS_RELEASE.asset('linux', 'x64')).toBe('yumi-code-linux-amd64')
+    expect(HARNESS_RELEASE.asset('linux', 'arm64')).toBe('yumi-code-linux-arm64')
+    expect(HARNESS_RELEASE.asset('linux', 'arm')).toBe('yumi-code-linux-armhf')
+    expect(HARNESS_RELEASE.asset('win32', 'x64')).toBe('yumi-code-windows-amd64.exe')
+    // Only the pairs the release publishes: anything else is refused up front, not answered by a 404.
+    expect(HARNESS_RELEASE.asset('win32', 'arm64')).toBeUndefined()
+    expect(HARNESS_RELEASE.asset('darwin', 'arm')).toBeUndefined()
     expect(HARNESS_RELEASE.asset('freebsd', 'x64')).toBeUndefined()
   })
 

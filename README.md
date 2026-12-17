@@ -18,7 +18,7 @@ Review the [safety notice](SAFETY.md) before running the project.
 
 ### Run from source
 
-The app hands each turn to the Yumi Code harness. It downloads the binary for your platform (`yumi-<os>-<arch>`, for example `yumi-darwin-arm64`) from the [latest Yumi-code-cli release](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest), checks it against the release's `.sha256` file, refuses it if the digest differs, and installs it in `~/.dsh/bin` (or `$DSH_HOME/bin`). Offline, the copy installed earlier keeps working. To run a harness of your own, set `harnessCommand` on the profile's `agent-loop` entry to its path.
+The app hands each turn to the Yumi Code harness. It downloads the binary for your platform (`yumi-code-<os>-<arch>`, for example `yumi-code-darwin-arm64`) from the [latest Yumi-code-cli release](https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest), checks it against the release's `.sha256` file, refuses it if the digest differs, and installs it in `~/.dsh/bin` (or `$DSH_HOME/bin`). Offline, the copy installed earlier keeps working. To run a harness of your own, set `harnessCommand` on the profile's `agent-loop` entry to its path.
 
 ```sh
 git clone https://github.com/Yumi-Lab/yumi-code-app.git

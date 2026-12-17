@@ -17,14 +17,21 @@ import { errorMessage, HarnessError } from '@deepseek-ai/dsh-error'
 export const HARNESS_RELEASE = {
   baseUrl: 'https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/',
   /**
-   * The release asset for one platform, as the harness release workflow names it (`yumi-<os>-<arch>`).
+   * The release asset for one platform, as the harness release workflow names it (`yumi-code-<os>-<arch>`).
    * @returns the asset name, or undefined when the release ships no binary for this platform.
    */
   asset(platform: string, arch: string): string | undefined {
-    const os = ({ darwin: 'darwin', linux: 'linux', win32: 'windows' } as Record<string, string | undefined>)[platform]
-    const cpu = ({ x64: 'amd64', arm64: 'arm64', arm: 'armhf' } as Record<string, string | undefined>)[arch]
-    if (os === undefined || cpu === undefined) return undefined
-    return `yumi-${os}-${cpu}${platform === 'win32' ? '.exe' : ''}`
+    // The build matrix of the harness release workflow, keyed by Node's platform and arch.
+    const published: Record<string, string | undefined> = {
+      'linux-arm': 'linux-armhf',
+      'linux-arm64': 'linux-arm64',
+      'linux-x64': 'linux-amd64',
+      'darwin-arm64': 'darwin-arm64',
+      'darwin-x64': 'darwin-amd64',
+      'win32-x64': 'windows-amd64.exe',
+    }
+    const name = published[`${platform}-${arch}`]
+    return name === undefined ? undefined : `yumi-code-${name}`
   },
 } as const
 

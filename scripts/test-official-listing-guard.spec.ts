@@ -17,7 +17,7 @@ it.each([
 })
 
 it('rejects the harness release download', async () => {
-  await expect(fetch('https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/yumi-darwin-arm64.sha256'))
+  await expect(fetch('https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/yumi-code-darwin-arm64.sha256'))
     .rejects.toThrow('unit suites do not reach https://github.com/Yumi-Lab/Yumi-code-cli/releases/latest/download/')
 })
 
