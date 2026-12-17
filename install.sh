@@ -2,16 +2,18 @@
 # Install or update the Yumi Code web UI:
 #   curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
 # Clones the app into ~/.yumi-code/app (or updates it), builds it with the pnpm its package.json names, and puts a
-# yumi-code-web launcher on PATH. Running it again updates. The app downloads the yumi-code harness itself at its
+# yumi-code-app launcher on PATH. Running it again updates. The app downloads the yumi-code harness itself at its
 # first turn, so this script does not. YUMI_CODE_APP_REPO overrides the clone source (a fork, a local checkout).
 set -eu
 
 REPO=${YUMI_CODE_APP_REPO:-https://github.com/Yumi-Lab/yumi-code-app.git}
 APP="$HOME/.yumi-code/app"
-LAUNCHER=yumi-code-web
+LAUNCHER=yumi-code-app
+# The launcher's first comment: a file at the launcher's path without it is someone else's, and is never replaced.
+MARK='# Yumi Code web UI launcher'
 
 fail() {
-  printf 'yumi-code-web install: %s\n' "$*" >&2
+  printf 'yumi-code-app install: %s\n' "$*" >&2
   exit 1
 }
 
@@ -27,6 +29,10 @@ case ":$PATH:" in
 esac
 mkdir -p "$BIN" 2>/dev/null || true
 [ -w "$BIN" ] || fail "cannot write the launcher in $BIN. Add ~/.local/bin to PATH (or make $BIN writable), then run this installer again."
+if [ -e "$BIN/$LAUNCHER" ] || [ -L "$BIN/$LAUNCHER" ]; then
+  grep -q "^$MARK" "$BIN/$LAUNCHER" 2>/dev/null ||
+    fail "$BIN/$LAUNCHER exists and is not this app's launcher. Move it away, then run this installer again."
+fi
 
 if [ -d "$APP/.git" ]; then
   printf 'Updating %s\n' "$APP"
@@ -49,7 +55,7 @@ const have = process.versions.node.split(".").map(Number)
 const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 const ok = range.split("||").some((part) => {
   const m = /^(\^|>=)(\d+)\.(\d+)\.(\d+)$/.exec(part.trim())
-  if (m === null) { console.error(`yumi-code-web install: unsupported engines.node range part "${part.trim()}"`); process.exit(2) }
+  if (m === null) { console.error(`yumi-code-app install: unsupported engines.node range part "${part.trim()}"`); process.exit(2) }
   const want = [+m[2], +m[3], +m[4]]
   return cmp(have, want) >= 0 && (m[1] === ">=" || have[0] === want[0])
 })
@@ -71,11 +77,13 @@ pnpm install --frozen-lockfile || fail "pnpm install failed in $APP (output abov
 printf 'Building\n'
 pnpm run build || fail "the build failed in $APP (output above)."
 
-cat > "$BIN/$LAUNCHER" <<EOF
+# Written beside, then moved: a rename replaces the launcher itself, never a file it might point to.
+cat > "$BIN/.$LAUNCHER.new" <<EOF
 #!/bin/sh
-# Yumi Code web UI launcher, written by $APP/install.sh. Arguments go to the web app (--port, --host, --no-open...).
+$MARK, written by $APP/install.sh. Arguments go to the web app (--port, --host, --no-open...).
 cd '$APP' && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 exec corepack pnpm --silent dsh web "\$@"
 EOF
-chmod +x "$BIN/$LAUNCHER"
+chmod +x "$BIN/.$LAUNCHER.new"
+mv -f "$BIN/.$LAUNCHER.new" "$BIN/$LAUNCHER"
 
 printf '\nYumi Code web UI installed in %s.\nStart it with: %s\nRun this installer again to update.\n' "$APP" "$LAUNCHER"

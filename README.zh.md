@@ -26,12 +26,12 @@ Yumi Code 处于预览阶段，其功能与插件 API 在稳定之前仍会持�
 curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
 ```
 
-安装脚本需要 git、C 编译器（macOS 上为 Xcode 命令行工具：`xcode-select --install`），以及符合 [package.json](package.json) 中 `engines.node` 范围的 Node.js 版本。缺少 git 或 Node 时，它会说明需要安装什么并停止；它从不自行安装 Node。它把应用克隆到 `~/.yumi-code/app`，通过 corepack 运行 `packageManager` 指定的 pnpm 版本（Node 25 及更高版本不再自带 corepack，此时会用 npm 安装它），安装依赖、构建应用（在 macOS 上，若 Swift 工具链过旧、无法构建 Computer Use 动画组件，构建会跳过它并给出一行提示；此时 Computer Use 不显示窗口边框和指针），并在 `~/.local/bin` 写入启动器 `yumi-code-web`；若 `~/.local/bin` 不在 `PATH` 中，则写入 `/usr/local/bin`。
+安装脚本需要 git、C 编译器（macOS 上为 Xcode 命令行工具：`xcode-select --install`），以及符合 [package.json](package.json) 中 `engines.node` 范围的 Node.js 版本。缺少 git 或 Node 时，它会说明需要安装什么并停止；它从不自行安装 Node。它把应用克隆到 `~/.yumi-code/app`，通过 corepack 运行 `packageManager` 指定的 pnpm 版本（Node 25 及更高版本不再自带 corepack，此时会用 npm 安装它），安装依赖、构建应用（在 macOS 上，若 Swift 工具链过旧、无法构建 Computer Use 动画组件，构建会跳过它并给出一行提示；此时 Computer Use 不显示窗口边框和指针），并在 `~/.local/bin` 写入启动器 `yumi-code-app`；若 `~/.local/bin` 不在 `PATH` 中，则写入 `/usr/local/bin`。
 
 启动 Web 界面：
 
 ```sh
-yumi-code-web
+yumi-code-app
 ```
 
 它会在默认浏览器中打开界面。常用选项：
@@ -40,9 +40,9 @@ yumi-code-web
 - `--no-open`：不打开浏览器。
 - `--host <address>`：绑定地址，须为本机某个网络接口的 IPv4 或 IPv6 地址；通配地址会被拒绝。
 
-`yumi-code-web --help` 列出其余选项。
+`yumi-code-app --help` 列出其余选项。
 
-第一轮需要 Yumi 账号：没有账号，框架不会启动任何智能体。请在应用显示的账号界面登录（新的电子邮件地址会创建账号），或在启动 `yumi-code-web` 前把 `YUMI_ACCOUNT_KEY` 设为账号密钥。
+第一轮需要 Yumi 账号：没有账号，框架不会启动任何智能体。请在应用显示的账号界面登录（新的电子邮件地址会创建账号），或在启动 `yumi-code-app` 前把 `YUMI_ACCOUNT_KEY` 设为账号密钥。
 
 如需更新，再次运行安装脚本即可：它会拉取最新的应用并重新构建。
 
@@ -50,7 +50,7 @@ yumi-code-web
 
 ```sh
 rm -rf ~/.yumi-code/app
-rm -f ~/.local/bin/yumi-code-web /usr/local/bin/yumi-code-web
+rm -f ~/.local/bin/yumi-code-app /usr/local/bin/yumi-code-app
 ```
 
 应用数据（会话、设置和下载的框架）保存在 `~/.dsh` 中；如需全部清除，也请删除该文件夹。

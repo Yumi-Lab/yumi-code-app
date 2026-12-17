@@ -22,12 +22,12 @@ Review the [safety notice](SAFETY.md) before running the project.
 curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
 ```
 
-The installer needs git, a C compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`) and a Node.js version within the `engines.node` range of [package.json](package.json). When git or Node is missing, it says what to install and stops; it never installs Node itself. It clones the app into `~/.yumi-code/app`, runs the pnpm version named in `packageManager` through corepack (installing corepack with npm on Node 25 and later, which no longer ship it), installs the dependencies, builds the app (on macOS, a Swift toolchain too old for the Computer Use animator makes the build skip it, with a one-line notice; Computer Use then draws no window border or pointer), and writes a `yumi-code-web` launcher in `~/.local/bin`, or in `/usr/local/bin` when `~/.local/bin` is not on `PATH`.
+The installer needs git, a C compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`) and a Node.js version within the `engines.node` range of [package.json](package.json). When git or Node is missing, it says what to install and stops; it never installs Node itself. It clones the app into `~/.yumi-code/app`, runs the pnpm version named in `packageManager` through corepack (installing corepack with npm on Node 25 and later, which no longer ship it), installs the dependencies, builds the app (on macOS, a Swift toolchain too old for the Computer Use animator makes the build skip it, with a one-line notice; Computer Use then draws no window border or pointer), and writes a `yumi-code-app` launcher in `~/.local/bin`, or in `/usr/local/bin` when `~/.local/bin` is not on `PATH`.
 
 Start the web UI:
 
 ```sh
-yumi-code-web
+yumi-code-app
 ```
 
 It opens the UI in the default browser. Useful options:
@@ -36,9 +36,9 @@ It opens the UI in the default browser. Useful options:
 - `--no-open`: do not open the browser.
 - `--host <address>`: the bind address, one IPv4 or IPv6 address of a local interface; wildcard addresses are refused.
 
-`yumi-code-web --help` lists the others.
+`yumi-code-app --help` lists the others.
 
-The first turn needs a Yumi account: the harness starts no agent without one. Sign in from the account screen the app shows (a new e-mail address creates the account), or set `YUMI_ACCOUNT_KEY` to an account key before starting `yumi-code-web`.
+The first turn needs a Yumi account: the harness starts no agent without one. Sign in from the account screen the app shows (a new e-mail address creates the account), or set `YUMI_ACCOUNT_KEY` to an account key before starting `yumi-code-app`.
 
 To update, run the installer again: it pulls the latest app and rebuilds it.
 
@@ -46,7 +46,7 @@ To uninstall, delete the app and its launcher:
 
 ```sh
 rm -rf ~/.yumi-code/app
-rm -f ~/.local/bin/yumi-code-web /usr/local/bin/yumi-code-web
+rm -f ~/.local/bin/yumi-code-app /usr/local/bin/yumi-code-app
 ```
 
 The app's data (sessions, settings and the downloaded harness) stays in `~/.dsh`; delete that folder too to remove everything.
