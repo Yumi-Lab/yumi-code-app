@@ -4,8 +4,8 @@
  * animator reads from its own directory. Windows publishes `native/windows` with the .NET SDK. Intermediate files go
  * to a temporary directory, so a build inside an installed package writes only to `native/bin`.
  *
- * `--check-toolchain` builds nothing: it exits 0 when the toolchain of this platform is installed, and exits 2 after
- * naming the missing toolchain on standard error when it is not.
+ * `--check-toolchain` builds nothing: it exits 0 when the toolchain of this platform is installed and reads the
+ * animator package, and exits 2 after naming what is missing on standard error when it is not.
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -41,8 +41,22 @@ if (values['check-toolchain']) {
   const installed = process.platform === 'win32'
     ? run('dotnet', ['--version'], true)
     : run('/usr/bin/xcode-select', ['--print-path'], true) && run('/usr/bin/xcrun', ['--find', 'swift'], true)
-  if (!installed) console.error('cua-animations: ' + (process.platform === 'win32' ? 'the .NET SDK' : 'the Swift toolchain') + ' is not installed')
-  process.exit(installed ? 0 : 2)
+  if (!installed) {
+    console.error('cua-animations: ' + (process.platform === 'win32' ? 'the .NET SDK' : 'the Swift toolchain') + ' is not installed')
+    process.exit(2)
+  }
+  // A Swift toolchain whose PackageDescription predates the manifest's API fails on the manifest, not on the source:
+  // loading it is the check, with no compilation.
+  if (process.platform === 'darwin') {
+    const manifest = spawnSync('/usr/bin/xcrun', ['swift', 'package', '--package-path', root, 'dump-package'], { cwd: root, encoding: 'utf8' })
+    if (manifest.status !== 0) {
+      const reason = manifest.stderr.split('\n').find(line => line.includes('error:') && !line.includes('Invalid manifest'))
+      console.error('cua-animations: the installed Swift toolchain cannot read the animator package ('
+        + (reason ?? manifest.stderr).trim() + ')')
+      process.exit(2)
+    }
+  }
+  process.exit(0)
 }
 
 const target = process.platform + '-' + arch
