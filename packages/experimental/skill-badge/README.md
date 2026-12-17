@@ -27,7 +27,7 @@ Agents can load the official "powered by Yumi Code" badge skill from this bundle
 
 Enable the plugin to make the `dsh-badge` skill available in the session skill catalog; the model can then load it like any other skill and follow its instructions for adding a "powered by Yumi Code" badge.
 
-In Plugins, this component is named **DSH** and uses the DSH tag icon. Its skill is named `dsh-badge`.
+In Plugins, this component is named **Yumi Code** and uses the tag icon. Its skill is named `dsh-badge`.
 
 ### When to choose it
 
@@ -48,7 +48,7 @@ After enabling, `dsh-badge` appears in the available skills of the session catal
 ### What the badge skill provides
 
 - **Markdown snippets.** Instructions for embedding the official badge markup in documents, PRs, and merge requests.
-- **Packaged PNG asset.** A `dsh-badge.png` resource (726×120 source, rendered at 121×20) that works where remote images cannot be imported.
+- **Packaged PNG asset.** A `dsh-badge.png` resource (888×120 source, rendered at 148×20) that works where remote images cannot be imported.
 
 ### Observable success and failures
 
