@@ -45,7 +45,7 @@ describe('official browser-brand plugin', () => {
     vi.stubEnv('DSH_CLIENT_BUILD_PROFILE', 'local')
     const subject = await bench()
     await subject.ctx.plugin({ inject: [...inject], apply }).await()
-    for (const hole of [MARK, ...UNTOUCHED]) expect(subject.slots.entries(hole)).toHaveLength(0)
+    for (const hole of [MARK, ...UNTOUCHED] as const) expect(subject.slots.entries(hole)).toHaveLength(0)
   })
 
   it('fills the official mark before or after its declaration and removes it on teardown', async () => {
