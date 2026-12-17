@@ -26,13 +26,7 @@ Yumi Code 处于预览阶段，其功能与插件 API 在稳定之前仍会持�
 curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
 ```
 
-安装脚本需要 git、C 编译器（macOS 上为 Xcode 命令行工具：`xcode-select --install`），以及符合 [package.json](package.json) 中 `engines.node` 范围的 Node.js 版本。缺少 git 或 Node 时，它会说明需要安装什么并停止；它从不自行安装 Node。它把应用克隆到 `~/.yumi-code/app`，通过 corepack 运行 `packageManager` 指定的 pnpm 版本（Node 25 及更高版本不再自带 corepack，此时会用 npm 安装它），安装依赖、构建应用，并在 `~/.local/bin` 写入启动器 `yumi-code-web`；若 `~/.local/bin` 不在 `PATH` 中，则写入 `/usr/local/bin`。
-
-在 macOS 上，构建还会编译 Computer Use 动画组件，其 Swift 包需要高于 6.0.3 的 Swift 工具链。工具链较旧时，构建会在此停止；请跳过该组件并再次运行安装脚本：
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | YUMI_SKIP_ANIMATOR=1 sh
-```
+安装脚本需要 git、C 编译器（macOS 上为 Xcode 命令行工具：`xcode-select --install`），以及符合 [package.json](package.json) 中 `engines.node` 范围的 Node.js 版本。缺少 git 或 Node 时，它会说明需要安装什么并停止；它从不自行安装 Node。它把应用克隆到 `~/.yumi-code/app`，通过 corepack 运行 `packageManager` 指定的 pnpm 版本（Node 25 及更高版本不再自带 corepack，此时会用 npm 安装它），安装依赖、构建应用（不含 Web 界面用不到的 Computer Use 动画组件），并在 `~/.local/bin` 写入启动器 `yumi-code-web`；若 `~/.local/bin` 不在 `PATH` 中，则写入 `/usr/local/bin`。
 
 启动 Web 界面：
 

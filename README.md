@@ -22,13 +22,7 @@ Review the [safety notice](SAFETY.md) before running the project.
 curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | sh
 ```
 
-The installer needs git, a C compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`) and a Node.js version within the `engines.node` range of [package.json](package.json). When git or Node is missing, it says what to install and stops; it never installs Node itself. It clones the app into `~/.yumi-code/app`, runs the pnpm version named in `packageManager` through corepack (installing corepack with npm on Node 25 and later, which no longer ship it), installs the dependencies, builds the app, and writes a `yumi-code-web` launcher in `~/.local/bin`, or in `/usr/local/bin` when `~/.local/bin` is not on `PATH`.
-
-On macOS, the build also compiles the Computer Use animator, whose Swift package needs a Swift toolchain newer than 6.0.3. With an older one, the build stops there; skip the animator and run the installer again:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Yumi-Lab/yumi-code-app/main/install.sh | YUMI_SKIP_ANIMATOR=1 sh
-```
+The installer needs git, a C compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`) and a Node.js version within the `engines.node` range of [package.json](package.json). When git or Node is missing, it says what to install and stops; it never installs Node itself. It clones the app into `~/.yumi-code/app`, runs the pnpm version named in `packageManager` through corepack (installing corepack with npm on Node 25 and later, which no longer ship it), installs the dependencies, builds the app (without the Computer Use animator, which the web UI does not use), and writes a `yumi-code-web` launcher in `~/.local/bin`, or in `/usr/local/bin` when `~/.local/bin` is not on `PATH`.
 
 Start the web UI:
 

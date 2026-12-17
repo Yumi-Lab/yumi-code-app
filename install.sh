@@ -64,13 +64,14 @@ if ! command -v corepack >/dev/null 2>&1; then
     fail 'cannot install corepack. Run "npm install --global corepack" (with the rights your Node install needs), then run this installer again.'
 fi
 # Under `curl ... | sh` stdin is this script: pnpm must never read it, so a prompt gets no answer instead of our lines.
-pnpm() { (cd "$APP" && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm "$@" </dev/null); }
+# The web UI never draws the Computer Use window border and pointer (a desktop feature): its animator is not built.
+pnpm() { (cd "$APP" && YUMI_SKIP_ANIMATOR=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm "$@" </dev/null); }
 
 printf 'Installing dependencies\n'
 pnpm install --frozen-lockfile || fail "pnpm install failed in $APP (output above)."
 printf 'Building\n'
-pnpm run build ||
-  fail "the build failed in $APP (output above). If the failed gate is the Computer Use animator (its Swift package needs a newer toolchain), run the installer again with YUMI_SKIP_ANIMATOR=1 before sh."
+[ "$(uname -s)" = Darwin ] && printf 'Skipping the Computer Use animator: the web UI does not use it\n'
+pnpm run build || fail "the build failed in $APP (output above)."
 
 cat > "$BIN/$LAUNCHER" <<EOF
 #!/bin/sh
