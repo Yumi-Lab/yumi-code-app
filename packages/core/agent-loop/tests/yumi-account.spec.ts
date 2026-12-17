@@ -3,17 +3,31 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HARNESS_ACCOUNT_REQUIRED_REASON } from '../src/harness.ts'
-import { YumiAccount, probeState } from '../src/yumi-account.ts'
+import { YumiAccount, accountKeyBody, accountStatus, probeState, type HarnessAccountStatus } from '../src/yumi-account.ts'
 
 const REFUSAL = 'No Yumi Code account is connected. Run `yumi-code account login` to sign in.'
 const SIGN_IN_URL = 'http://127.0.0.1:9/authorize/?client_id=yumi-cli'
+const SIGNUP_URL = 'https://issuer.example/accounts/signup/'
+const EMAIL = 'person@example.com'
+const GOOD_KEY = 'good-key'
+const KEY_REFUSED = 'The gateway refused the key: it was revoked or is unknown.'
+/** The harness's environment key; a test that sets it stubs the Host's environment, which every child inherits. */
+const KEY_ENV = 'YUMI_ACCOUNT_KEY'
+
+/** `account status --json` with nothing signed in. */
+const SIGNED_OUT: HarnessAccountStatus = {
+  signed_in: false, email: null, sub: null, source: null, site_url: 'https://issuer.example', signup_url: SIGNUP_URL,
+}
 
 const dirs: string[] = []
-afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }) })
+afterEach(() => {
+  vi.unstubAllEnvs()
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
 
 /**
- * A stand-in harness: its probe refuses until its sign-in ran, and its sign-in prints the address the way
- * `yumi-code account login` does, then signs in.
+ * A stand-in harness: its probe refuses until its sign-in ran, its sign-in prints the address the way
+ * `yumi-code account login` does, then signs in, its sign-out signs out, and `account status --json` describes it.
  * @returns the executable's path.
  */
 function fakeHarness(): string {
@@ -22,13 +36,29 @@ function fakeHarness(): string {
   const marker = join(dir, 'signed-in')
   const path = join(dir, 'yumi-code')
   writeFileSync(path, `#!${process.execPath}
-const { existsSync, writeFileSync } = require('node:fs')
+const { existsSync, rmSync, writeFileSync } = require('node:fs')
 const args = process.argv.slice(2)
-if (args[0] === 'account') {
+const fromEnv = process.env.${KEY_ENV} !== undefined
+const stored = existsSync(${JSON.stringify(marker)})
+if (args[0] === 'account' && args[1] === 'status') {
+  process.stdout.write(JSON.stringify({ ...${JSON.stringify(SIGNED_OUT)}, signed_in: fromEnv || stored,
+    email: fromEnv || !stored ? null : ${JSON.stringify(EMAIL)}, sub: fromEnv || !stored ? null : '1440',
+    source: fromEnv ? 'env' : stored ? 'stored' : null }) + '\\n')
+} else if (args[0] === 'account' && args[2] === '--key-stdin') {
+  let key = ''
+  process.stdin.on('data', (chunk) => { key += chunk })
+  process.stdin.on('end', () => {
+    if (key === ${JSON.stringify(GOOD_KEY)}) { writeFileSync(${JSON.stringify(marker)}, ''); process.exit(0) }
+    process.stderr.write(${JSON.stringify(KEY_REFUSED)} + '\\n')
+    process.exit(1)
+  })
+} else if (args[0] === 'account' && args[1] === 'logout') {
+  rmSync(${JSON.stringify(marker)}, { force: true })
+} else if (args[0] === 'account') {
   process.stderr.write('Opening the browser to sign in to a Yumi Code account. A new e-mail address creates the account.\\n')
   process.stderr.write('If the browser does not open, visit:\\n${SIGN_IN_URL}\\n')
   setTimeout(() => { writeFileSync(${JSON.stringify(marker)}, ''); process.exit(0) }, 50)
-} else if (existsSync(${JSON.stringify(marker)})) {
+} else if (fromEnv || stored) {
   process.exit(0)
 } else {
   process.stdout.write(JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true,
@@ -47,30 +77,95 @@ if (args[0] === 'account') {
 const CAPTURED_REFUSAL = '{"type":"result","subtype":"error_during_execution","duration_ms":0,"duration_api_ms":0,"is_error":true,"num_turns":0,"stop_reason":null,"session_id":"8f0150fd-3773-4dce-beef-76c0514f4b57","total_cost_usd":0,"usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"modelUsage":{},"permission_denials":[],"uuid":"69048647-88f4-4e34-943b-9c03feb5454e","errors":["No Yumi account is connected. Run `yumi-code account login` to sign in (a new e-mail address creates the account), or set YUMI_ACCOUNT_KEY to an account key."],"startup_failure_reason":"yumi_account_required","result_index":0}'
 
 it('reads the harness refusal, a clean exit and a harness that could not answer', () => {
-  expect(probeState({ code: 1, stdout: [CAPTURED_REFUSAL], stderr: [] }, 'yumi-code'))
-    .toEqual({ state: 'required', message: 'No Yumi account is connected. Run `yumi-code account login` to sign in (a new e-mail address creates the account), or set YUMI_ACCOUNT_KEY to an account key.' })
+  expect(probeState({ code: 1, stdout: [CAPTURED_REFUSAL], stderr: [] }, 'yumi-code', SIGNED_OUT)).toEqual({
+    state: 'required',
+    message: 'No Yumi account is connected. Run `yumi-code account login` to sign in (a new e-mail address creates the account), or set YUMI_ACCOUNT_KEY to an account key.',
+    signupUrl: SIGNUP_URL,
+  })
   const refusal = JSON.stringify({ type: 'result', startup_failure_reason: HARNESS_ACCOUNT_REQUIRED_REASON, errors: [REFUSAL] })
-  expect(probeState({ code: 1, stdout: [refusal], stderr: [REFUSAL] }, 'yumi-code')).toEqual({ state: 'required', message: REFUSAL })
-  expect(probeState({ code: 0, stdout: [], stderr: [] }, 'yumi-code')).toEqual({ state: 'ready' })
-  expect(probeState({ code: 2, stdout: [], stderr: ['flag provided but not defined: -init-only'] }, 'yumi-code'))
+  expect(probeState({ code: 1, stdout: [refusal], stderr: [REFUSAL] }, 'yumi-code', SIGNED_OUT))
+    .toEqual({ state: 'required', message: REFUSAL, signupUrl: SIGNUP_URL })
+  const stored: HarnessAccountStatus = { ...SIGNED_OUT, signed_in: true, email: EMAIL, sub: '1440', source: 'stored' }
+  expect(probeState({ code: 0, stdout: [], stderr: [] }, 'yumi-code', stored))
+    .toEqual({ state: 'ready', fromEnvironment: false, email: EMAIL })
+  expect(probeState({ code: 0, stdout: [], stderr: [] }, 'yumi-code', { ...SIGNED_OUT, signed_in: true, source: 'env' }))
+    .toEqual({ state: 'ready', fromEnvironment: true, email: null })
+  expect(probeState({ code: 2, stdout: [], stderr: ['flag provided but not defined: -init-only'] }, 'yumi-code', SIGNED_OUT))
     .toEqual({ state: 'unavailable', message: 'yumi-code exited with code 2: flag provided but not defined: -init-only' })
-  expect(probeState({ code: null, stdout: [], stderr: [], error: new Error('spawn yumi-code ENOENT') }, 'yumi-code'))
+  expect(probeState({ code: null, stdout: [], stderr: [], error: new Error('spawn yumi-code ENOENT') }, 'yumi-code', SIGNED_OUT))
     .toEqual({ state: 'unavailable', message: 'yumi-code: spawn yumi-code ENOENT' })
 })
 
+it('reads the account description, and refuses a harness without it instead of guessing the sign-up page', () => {
+  expect(accountStatus({ code: 0, stdout: [JSON.stringify(SIGNED_OUT)], stderr: [] }, 'yumi-code')).toEqual(SIGNED_OUT)
+  // Captured on 2026-12-18 from a harness built before the command.
+  expect(accountStatus({ code: 1, stdout: [], stderr: ["error: unknown command 'status'"] }, 'yumi-code')).toEqual({
+    state: 'unavailable',
+    message: "yumi-code account status --json exited with code 1: error: unknown command 'status'; this app needs a Yumi Code harness that has this command",
+  })
+  expect(accountStatus({ code: 0, stdout: ['{"signed_in":false}'], stderr: [] }, 'yumi-code')).toMatchObject({ state: 'unavailable' })
+  expect(accountStatus({ code: 0, stdout: ['{not json'], stderr: [] }, 'yumi-code')).toMatchObject({ state: 'unavailable' })
+})
+
 it('asks for an account, hands out the sign-in address, then takes the account once the sign-in ends', async () => {
+  vi.stubEnv(KEY_ENV, undefined)
   const harness = fakeHarness()
   const account = new YumiAccount(() => Promise.resolve(harness))
-  await expect(account.status()).resolves.toEqual({ state: 'required', message: REFUSAL })
+  await expect(account.status()).resolves.toEqual({ state: 'required', message: REFUSAL, signupUrl: SIGNUP_URL })
   const signingIn = { state: 'signing-in', url: SIGN_IN_URL }
   await expect(account.signIn()).resolves.toEqual(signingIn)
   // A second page joins the sign-in running instead of starting another.
   await expect(account.signIn()).resolves.toEqual(signingIn)
-  await vi.waitFor(async () => { await expect(account.status()).resolves.toEqual({ state: 'ready' }) })
+  await vi.waitFor(async () => {
+    await expect(account.status()).resolves.toEqual({ state: 'ready', fromEnvironment: false, email: EMAIL })
+  })
 })
 
-it('asks again when a turn was refused after the account was taken', async () => {
-  const account = new YumiAccount(() => Promise.resolve(process.execPath))
-  account.required(REFUSAL)
-  await expect(account.status()).resolves.toEqual({ state: 'required', message: REFUSAL })
+it('signs the stored account out and asks the harness again', async () => {
+  vi.stubEnv(KEY_ENV, undefined)
+  const harness = fakeHarness()
+  const account = new YumiAccount(() => Promise.resolve(harness))
+  await account.signIn()
+  await vi.waitFor(async () => {
+    await expect(account.status()).resolves.toEqual({ state: 'ready', fromEnvironment: false, email: EMAIL })
+  })
+  await expect(account.signOut()).resolves.toEqual({ state: 'required', message: REFUSAL, signupUrl: SIGNUP_URL })
+})
+
+it('says the account comes from the environment key, which a sign-out does not remove', async () => {
+  vi.stubEnv(KEY_ENV, 'test-key')
+  const harness = fakeHarness()
+  const account = new YumiAccount(() => Promise.resolve(harness))
+  const fromEnvironment = { state: 'ready', fromEnvironment: true, email: null }
+  await expect(account.status()).resolves.toEqual(fromEnvironment)
+  await expect(account.signOut()).resolves.toEqual(fromEnvironment)
+})
+
+it('asks the harness again when a turn was refused after the account was taken', async () => {
+  vi.stubEnv(KEY_ENV, 'test-key')
+  const harness = fakeHarness()
+  const account = new YumiAccount(() => Promise.resolve(harness))
+  await expect(account.status()).resolves.toMatchObject({ state: 'ready' })
+  vi.stubEnv(KEY_ENV, undefined)
+  account.required()
+  await expect(account.status()).resolves.toEqual({ state: 'required', message: REFUSAL, signupUrl: SIGNUP_URL })
+})
+
+it('hands a pasted key to the harness on stdin, and keeps the harness refusal when it is refused', async () => {
+  vi.stubEnv(KEY_ENV, undefined)
+  const harness = fakeHarness()
+  const account = new YumiAccount(() => Promise.resolve(harness))
+  await expect(account.useKey('wrong-key')).resolves.toEqual({ state: 'required', message: KEY_REFUSED, signupUrl: SIGNUP_URL })
+  await expect(account.useKey(GOOD_KEY)).resolves.toEqual({ state: 'ready', fromEnvironment: false, email: EMAIL })
+})
+
+it('takes exactly {"key": "..."} on the key route, and says what is wrong and where otherwise', () => {
+  expect(accountKeyBody('{"key":" abc "}')).toEqual({ key: 'abc' })
+  expect(accountKeyBody('{"Key":"abc"}')).toEqual({
+    error: { code: 'invalid_account_key_body', message: 'unknown field `Key`; the only field is `key`', loc: ['body', 'Key'] },
+  })
+  expect(accountKeyBody('{"key":""}')).toMatchObject({ error: { loc: ['body', 'key'] } })
+  expect(accountKeyBody('{"key":12}')).toMatchObject({ error: { loc: ['body', 'key'] } })
+  expect(accountKeyBody('abc')).toMatchObject({ error: { loc: ['body'] } })
+  expect(accountKeyBody('[]')).toMatchObject({ error: { loc: ['body'] } })
 })

@@ -5076,6 +5076,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-settings-general NotificationsGroup id \'notifications\'',
       'client-ui-settings-general DataGroup id \'data\'',
       'client-ui-settings-general UpdatesGroup id \'updates\'',
+      'client-ui-settings-models YumiAccountGroup id \'yumi-account\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.general.group\', () => ctx.slots.register(\n      { name: \'settings.general.group\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',

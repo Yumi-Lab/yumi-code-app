@@ -35,8 +35,10 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { installHarness } from './harness-install.ts'
 import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
 import type {} from '@deepseek-ai/dsh-client-connection'
-import { YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_PATH, type YumiAccountState } from '@deepseek-ai/dsh-client-store'
-import { YumiAccount } from './yumi-account.ts'
+import {
+  YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH, YUMI_ACCOUNT_PATH, type YumiAccountState,
+} from '@deepseek-ai/dsh-client-store'
+import { YumiAccount, accountKeyBody } from './yumi-account.ts'
 import type {} from './runtime-context.ts'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
@@ -264,6 +266,22 @@ export class AgentLoop extends Service {
         requestBody: 'buffered',
         fetch: () => answer(harness ? this.yumiAccount.signIn() : { state: 'not-required' }),
       }), 'agent-loop: Yumi account sign-in route')
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_ACCOUNT_LOGOUT_PATH,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: () => answer(harness ? this.yumiAccount.signOut() : { state: 'not-required' }),
+      }), 'agent-loop: Yumi account sign-out route')
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_ACCOUNT_KEY_PATH,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: async (request: Request) => {
+          if (!harness) return answer({ state: 'not-required' })
+          const body = accountKeyBody(await request.text())
+          return 'error' in body ? Response.json(body, { status: 422 }) : answer(this.yumiAccount.useKey(body.key))
+        },
+      }), 'agent-loop: Yumi account key route')
     })
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)

@@ -10,20 +10,28 @@ export const YUMI_ACCOUNT_PATH = '/api/yumi-account'
 /** Owner-only Host route (POST) that starts the harness's sign-in, or joins the one running. */
 export const YUMI_ACCOUNT_LOGIN_PATH = `${YUMI_ACCOUNT_PATH}/login`
 
+/** Owner-only Host route (POST) that signs the harness's stored account out of this computer. */
+export const YUMI_ACCOUNT_LOGOUT_PATH = `${YUMI_ACCOUNT_PATH}/logout`
+
+/** Owner-only Host route (POST, JSON `{"key": "..."}`) that hands an account key to the harness's own vault. */
+export const YUMI_ACCOUNT_KEY_PATH = `${YUMI_ACCOUNT_PATH}/key`
+
 /** Window event a page dispatches when a turn was refused for want of an account, so the account screen asks again. */
 export const YUMI_ACCOUNT_CHECK_EVENT = 'yumi-account:check'
 
 /**
  * What the Host knows of the account.
  * - `not-required`: turns do not run on the Yumi Code harness, so no account is asked for.
- * - `ready`: the harness took the account.
- * - `required`: no account, or one the gateway refuses; `message` is the harness's own explanation.
+ * - `ready`: the harness took the account; `email` names it when the harness knows it (null for a pasted key), and
+ *   `fromEnvironment` says the key is the one in `YUMI_ACCOUNT_KEY`, which no sign-out removes.
+ * - `required`: no account, or one the gateway refuses; `message` is the harness's own explanation, `signupUrl` the
+ *   issuer's sign-up page the harness names.
  * - `signing-in`: the harness's sign-in waits for the browser at `url`.
  * - `unavailable`: the harness could not be asked (not installed, did not start); `message` says why.
  */
 export type YumiAccountState =
   | { state: 'not-required' }
-  | { state: 'ready' }
-  | { state: 'required'; message: string }
+  | { state: 'ready'; fromEnvironment: boolean; email: string | null }
+  | { state: 'required'; message: string; signupUrl: string }
   | { state: 'signing-in'; url: string }
   | { state: 'unavailable'; message: string }

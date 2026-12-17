@@ -26,6 +26,7 @@ import { WelcomeNotice } from './WelcomeNotice.tsx'
 import type { WelcomeNoticeInjected } from './WelcomeNotice.tsx'
 import { WelcomeNoticeStore } from './welcome-store.ts'
 import { YumiAccountScreen } from './YumiAccountScreen.tsx'
+import { YumiAccountGroup } from './YumiAccountGroup.tsx'
 import { ModelsSettingsStore } from './store.ts'
 import { createModelsOperations } from './operations.ts'
 import { createSettingsSchemaOperations } from './schema-operations.ts'
@@ -158,6 +159,13 @@ export function apply(ctx: ClientContext, config: SyncedConfig<ModelsConfig>): v
     id: 'yumi-account',
     inject: () => ({ t }),
   }, YumiAccountScreen))
+  ctx.slots.inject('settings.general.group', () => ctx.slots.register({
+    name: 'settings.general.group',
+    id: 'yumi-account',
+    order: 5,
+    label: () => t('accountGroup'),
+    inject: () => ({ t }),
+  }, YumiAccountGroup))
   if (!nativeShell) ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
     name: 'settings.onboarding',
     id: 'welcome-notice',
