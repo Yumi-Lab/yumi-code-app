@@ -983,6 +983,27 @@ describe('arbitrate', () => {
     expect(controller.launcher.getSnapshot()).toBeNull()
   })
 
+  it('a launcher-opened menu survives every caret-only track until the draft changes', async () => {
+    const { controller } = await menuBench()
+    controller.toggleSource('command', {
+      trigger: '/', query: '', quoted: false, position: 'leading',
+      span: { start: 0, end: 0, draftRev: 0 },
+    })
+
+    // Focusing the editor can commit the selection more than once (Lexical's restore, then the
+    // browser's own selectionchange in a focused window); none of them changes the draft.
+    controller.track('', 0, { tier: 'plain' }, 0)
+    controller.track('', 0, { tier: 'plain' }, 0)
+    await tick()
+    expect(controller.menu.getSnapshot().open).toBe(true)
+
+    // Text without a trigger is a new intent and closes it.
+    controller.track('x', 1, { tier: 'plain' }, 1)
+    await tick()
+    expect(controller.menu.getSnapshot().open).toBe(false)
+    expect(controller.launcher.getSnapshot()).toBeNull()
+  })
+
   it('a settled pick keeps its menu closed while the same hit re-tracks', async () => {
     const { controller } = await menuBench()
     expect(controller.arbitrate('enter', false)).toBe('pick-highlighted')
