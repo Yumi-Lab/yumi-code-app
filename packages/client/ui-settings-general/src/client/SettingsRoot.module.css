@@ -96,40 +96,58 @@
   justify-content: center;
 }
 
-/* Closing, the window fades out while the page underneath already takes the pointer. */
-.overlay[data-closing] {
+/* Only the window takes the pointer: a press on the page around it reaches its target and closes the window on the
+   way (SettingsRoot.tsx). Closing, the window fades out while the page already takes the pointer. */
+.overlay {
+  pointer-events: none;
+}
+
+.panel {
+  pointer-events: auto;
+}
+
+.overlay[data-closing] .panel {
   pointer-events: none;
 }
 
 .mask,
 .panel {
-  animation: settingsFade var(--settings-motion) ease-out;
+  animation: settingsFadeIn var(--settings-motion) ease-out;
 }
 
+/* Closing has its own keyframes: a browser does not restart an animation whose name did not change. */
 .overlay[data-closing] .mask,
 .overlay[data-closing] .panel {
-  animation: settingsFade var(--settings-motion) ease-in reverse forwards;
+  animation: settingsFadeOut var(--settings-motion) ease-in forwards;
 }
 
-@keyframes settingsFade {
+@keyframes settingsFadeIn {
   from { opacity: 0; }
+}
+
+@keyframes settingsFadeOut {
+  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .panel {
-    animation-name: settingsFadeZoom;
+    animation-name: settingsZoomIn;
   }
 
   .overlay[data-closing] .panel {
-    animation-name: settingsFadeZoom;
+    animation-name: settingsZoomOut;
   }
 }
 
-@keyframes settingsFadeZoom {
+@keyframes settingsZoomIn {
   from { opacity: 0; transform: scale(0.95); }
 }
 
-/* The full-viewport overlay blocks background clicks above the painted mask too. */
+@keyframes settingsZoomOut {
+  to { opacity: 0; transform: scale(0.95); }
+}
+
+/* The mask only paints. */
 .mask {
   position: absolute;
   inset: var(--dsh-frame-chrome-top, 0px) 0 0;
@@ -154,6 +172,7 @@
   grid-template-areas:
     'title header'
     'nav options';
+  box-sizing: border-box;
   width: var(--settings-width);
   height: var(--settings-height);
   border: 1px solid var(--dsw-alias-border-l2);

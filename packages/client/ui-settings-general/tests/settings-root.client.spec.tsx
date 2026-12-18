@@ -338,13 +338,34 @@ describe('SettingsPanel close paths', () => {
     await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
   })
 
-  it('closes via a mask click and restores trigger focus', async () => {
+  it('closes on a primary press outside the panel, which still reaches what it lands on', () => {
     mount()
-    const trigger = openPanel()
+    openPanel()
     const dialog = screen.getByRole('dialog')
-    fireEvent.click(dialog.parentElement!.firstElementChild!)
+    // A press inside the panel, or with another button, keeps it open.
+    fireEvent.pointerDown(dialog, { button: 0 })
+    fireEvent.pointerDown(document.body, { button: 2 })
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const reached = vi.fn()
+    outside.addEventListener('pointerdown', reached)
+    fireEvent.pointerDown(outside, { button: 0 })
+    expect(reached).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
-    await vi.waitFor(() => { expect(document.activeElement).toBe(trigger) })
+    outside.remove()
+  })
+
+  it('leaves a press outside to a modal opened above it', () => {
+    mount()
+    openPanel()
+    const above = document.createElement('div')
+    above.setAttribute('role', 'dialog')
+    above.setAttribute('aria-modal', 'true')
+    document.body.append(above)
+    fireEvent.pointerDown(document.body, { button: 0 })
+    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+    above.remove()
   })
 
   it('closes via document-level Escape, restores trigger focus, and unhooks the listener', async () => {

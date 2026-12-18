@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useModalLayer,
+  ConnectionIndicator, Tooltip, modalSelector, useModalLayer,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconCloseOutlineRegular, IconDataOutlineMedium,
   IconRemoteConnectionOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -54,9 +54,10 @@ type PanelProps = {
 
 /**
  * Modal layer the root places in the application document's body: full-viewport
- * mask + centered panel. Close paths: the header button, a mask click, and
- * document-level Escape (mounted only while open, so the listener lifetime is
- * the panel's).
+ * mask + centered panel. Close paths: the header button, a primary press
+ * outside the panel while it is the foreground modal (the press still reaches
+ * what it lands on), and document-level Escape (mounted only while open, so
+ * the listener lifetime is the panel's).
  */
 function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, closing, onClosed }: PanelProps) {
   // Opened without a requested section, the panel shows the first row and keeps showing that section when another
@@ -70,6 +71,20 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
 
   const panel = useRef<HTMLDivElement>(null)
   useModalLayer(panel, !closing, onClose)
+  useEffect(() => {
+    const element = panel.current
+    if (closing || element === null) return
+    const document = element.ownerDocument
+    const outside = (event: PointerEvent): void => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return
+      // A press in the panel, in another dialog, or in a menu it opened is theirs; a modal above this one owns presses.
+      if (event.target.closest(modalSelector) !== null) return
+      if ([...document.querySelectorAll(modalSelector)].at(-1) !== element) return
+      onClose()
+    }
+    document.addEventListener('pointerdown', outside, true)
+    return () => { document.removeEventListener('pointerdown', outside, true) }
+  }, [closing, onClose])
   // A panel with no running animation (reduced motion turned off by the browser, or no layout engine) closes at once.
   useLayoutEffect(() => {
     const element = panel.current
@@ -81,7 +96,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   // chrome row that declares window drag after it would override its subtraction.
   return (
     <div className={css.overlay} role="presentation" data-closing={closing ? '' : undefined}>
-      <div className={css.mask} aria-hidden="true" onClick={onClose} />
+      <div className={css.mask} aria-hidden="true" />
       <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClosed() }}>
         {/* The four seats stay direct children of the panel and take their
