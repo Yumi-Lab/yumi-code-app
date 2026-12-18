@@ -41,13 +41,15 @@ function navIcon(id: string) {
 }
 
 type PanelProps = {
+  /** The dialog's id, which the trigger names in aria-controls. */
+  id: string
   rows: readonly SettingsSectionRow[]
   renderSlot: SettingsRootComponentProps['renderSlot']
   renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
-  /** Set while the closed panel plays its closing fade; it then calls `onClosed`. */
+  /** Set while the closed panel plays its closing fade; it calls `onClosed` when the fade's time is up. */
   closing: boolean
   onClosed: () => void
 }
@@ -56,10 +58,10 @@ type PanelProps = {
  * Modal layer the root places in the application document's body: full-viewport
  * mask + centered panel. Close paths: the header button, a primary press
  * outside the panel while it is the foreground modal (the press still reaches
- * what it lands on), and document-level Escape (mounted only while open, so
+ * what it lands on; on the trigger, which toggles, the trigger closes it), and document-level Escape (mounted only while open, so
  * the listener lifetime is the panel's).
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, closing, onClosed }: PanelProps) {
+function SettingsPanel({ id, rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, closing, onClosed }: PanelProps) {
   // Opened without a requested section, the panel shows the first row and keeps showing that section when another
   // row registers ahead of it, as the account section does once a sign-in completes.
   const [openedOn] = useState(() => rows[0]?.id)
@@ -79,16 +81,28 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
       if (event.button !== 0 || !(event.target instanceof Element)) return
       // A press in the panel, in another dialog, or in a menu it opened is theirs; a modal above this one owns presses.
       if (event.target.closest(modalSelector) !== null) return
+      // The trigger toggles the panel on its own click: closing here too would let that click open it again.
+      if (event.target.closest(`[aria-controls="${id}"]`) !== null) return
       if ([...document.querySelectorAll(modalSelector)].at(-1) !== element) return
       onClose()
     }
     document.addEventListener('pointerdown', outside, true)
     return () => { document.removeEventListener('pointerdown', outside, true) }
-  }, [closing, onClose])
-  // A panel with no running animation (reduced motion turned off by the browser, or no layout engine) closes at once.
+  }, [closing, id, onClose])
+  // The closed panel leaves when its closing animations' time is up, on a timer rather than animationend: a hidden tab
+  // renders no frames, so it never sends animation events, while its timers still fire. With no animation (reduced
+  // motion, or no layout engine) it leaves at once.
   useLayoutEffect(() => {
     const element = panel.current
-    if (closing && (element === null || typeof element.getAnimations !== 'function' || element.getAnimations().length === 0)) onClosed()
+    if (!closing) return
+    const animations = element === null || typeof element.getAnimations !== 'function' ? [] : element.getAnimations()
+    const left = Math.max(0, ...animations.map(a => Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0)))
+    if (left === 0) {
+      onClosed()
+      return
+    }
+    const timer = setTimeout(onClosed, left)
+    return () => { clearTimeout(timer) }
   }, [closing, onClosed])
 
   // Portalled beside #root like the Modal primitive: a covering surface mounted
@@ -97,8 +111,8 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   return (
     <div className={css.overlay} role="presentation" data-closing={closing ? '' : undefined}>
       <div className={css.mask} aria-hidden="true" />
-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClosed() }}>
+      <div ref={panel} id={id} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true"
+        aria-labelledby={titleId}>
         {/* The four seats stay direct children of the panel and take their
             places from its grid: title and header share the first row, the
             navigation and the active section the second. */}
@@ -155,6 +169,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   const { open, activeId } = useStore(state => state)
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))
   const { close, openSection } = actions
+  const panelId = useId()
   const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()
   const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())
   const [showRecovery, setShowRecovery] = useState(false)
@@ -279,7 +294,8 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
             aria-keyshortcuts={shortcut?.aria}
             aria-haspopup="dialog"
             aria-expanded={open}
-            onClick={() => { actions.open() }}
+            aria-controls={panelId}
+            onClick={() => { if (open) close(); else actions.open() }}
           >
             {renderSlot('settings.trigger', { wide })}
           </button>
@@ -299,6 +315,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
       {(open || closing) && (
         <Portal>
           <SettingsPanel
+            id={panelId}
             rows={rows}
             renderSlot={renderSlot}
             renderFactorySlot={renderFactorySlot}

@@ -368,6 +368,33 @@ describe('SettingsPanel close paths', () => {
     above.remove()
   })
 
+  it('closes on a press on its own trigger instead of reopening', () => {
+    mount()
+    const trigger = openPanel()
+    fireEvent.pointerDown(trigger, { button: 0 })
+    fireEvent.click(trigger)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('leaves the page once its closing animation is over, with no animationend (a hidden tab sends none)', () => {
+    mount()
+    openPanel()
+    const animation = { currentTime: 0, effect: { getComputedTiming: () => ({ endTime: 150 }) } }
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [animation] })
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      act(() => { vi.advanceTimersByTime(149) })
+      expect(screen.getByRole('dialog')).toBeTruthy()
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
   it('closes via document-level Escape, restores trigger focus, and unhooks the listener', async () => {
     mount()
     const trigger = openPanel()
