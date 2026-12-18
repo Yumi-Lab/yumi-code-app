@@ -17,7 +17,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
-  FishLogo, focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, Toast,
+  focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, Toast,
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the `useMobile` standard prop merge.
@@ -43,11 +43,12 @@ import { IMAGE_MEDIA_TYPES, isImageMediaType } from '../service.ts'
 import { ContextMeter } from './ContextMeter.tsx'
 import { observeControlRow } from './control-row-layout.ts'
 import css from './InputBar.module.css'
+import { LUMI_COLUMNS, LUMI_PATHS, LUMI_ROWS } from './lumi-pixels'
 
 export type InputBarProps = ComposerBarProps<keyof typeof inputBarChildren>
 
-/** Width of the composer's mascot in px; its height keeps the logo's 15:10 ratio. */
-const MASCOT_SIZE = 30
+/** Side of one LuMi grid cell in px: a whole pixel count keeps the pixel art sharp. */
+const LUMI_CELL = 2
 
 export const InputBar = memo(function InputBar({
   useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
@@ -471,8 +472,19 @@ export const InputBar = memo(function InputBar({
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
         onMouseDown={onCardMouseDown}
       >
-        {/* The Yumi mascot sits on the card's top edge, at its end: static, and it takes no pointer. */}
-        <FishLogo className={css.mascot} size={MASCOT_SIZE} />
+        {/* LuMi, the Yumi mascot, sits on the card's top edge, at its end: static, and it takes no pointer. */}
+        <svg
+          className={css.mascot}
+          width={LUMI_COLUMNS * LUMI_CELL}
+          height={LUMI_ROWS * LUMI_CELL}
+          viewBox={`0 0 ${LUMI_COLUMNS} ${LUMI_ROWS}`}
+          shapeRendering="crispEdges"
+          aria-hidden="true"
+        >
+          <path className={css.lumiBody} d={LUMI_PATHS.body} />
+          <path className={css.lumiShadow} d={LUMI_PATHS.shadow} />
+          <path className={css.lumiEyes} d={LUMI_PATHS.eyes} />
+        </svg>
         {sessionId !== undefined && (
           <div className={css.overlayAnchor} data-composer-overlay>{renderSlot('conversation.input.overlay', {})}</div>
         )}

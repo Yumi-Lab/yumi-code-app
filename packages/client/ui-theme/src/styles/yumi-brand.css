@@ -5,12 +5,16 @@
  *    1.8:1 against white; #9a6400 has 5.0:1 on white and 4.55:1 on the 16% tint below;
  *  - --yumi-on-accent (#181818): text and icons on the yellow (9.6:1); white on it has 1.8:1.
  * On the dark theme the yellow itself is the accent text: 7:1 or more on the dark surfaces.
+ * LuMi, the mascot, adds its shadow (#B58C12) and its eyes (#1C1C1F), the same in both themes, as yumi-cli's
+ * terminal banner draws it.
  * Loaded after design-platform.css, whose same selectors it overrides. */
 body {
   --yumi-accent: #e8b923;
   --yumi-accent-text: #9a6400;
   --yumi-on-accent: #181818;
   --yumi-accent-tint: color-mix(in srgb, var(--yumi-accent) 16%, white);
+  --yumi-lumi-shadow: #b58c12;
+  --yumi-lumi-eye: #1c1c1f;
   --dsw-alias-button-info-hover: color-mix(in srgb, var(--yumi-accent) 88%, black);
   --dsw-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--yumi-accent) 45%, white);
   /* Light only: the dark theme keeps its neutral bubble and active row. */

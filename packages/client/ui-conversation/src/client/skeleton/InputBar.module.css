@@ -146,8 +146,19 @@
   top: 0;
   inset-inline-end: calc(var(--dsw-radius-panel) + 8px);
   translate: 0 -50%;
-  color: var(--yumi-accent);
   pointer-events: none;
+}
+
+.lumiBody {
+  fill: var(--yumi-accent);
+}
+
+.lumiShadow {
+  fill: var(--yumi-lumi-shadow);
+}
+
+.lumiEyes {
+  fill: var(--yumi-lumi-eye);
 }
 
 /* The draft's scrollport, and the ONLY scrolling box in the composer. The
