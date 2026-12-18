@@ -37,8 +37,9 @@ import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import {
   YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH, YUMI_ACCOUNT_OFFERS_PATH, YUMI_ACCOUNT_PATH,
-  type YumiAccountState,
+  YUMI_PROVIDERS_EDITOR_PATH, type YumiAccountState,
 } from '@deepseek-ai/dsh-client-store'
+import { ProvidersEditor } from './providers-editor.ts'
 import { YumiAccount, accountKeyBody } from './yumi-account.ts'
 import type {} from './runtime-context.ts'
 
@@ -251,6 +252,9 @@ export class AgentLoop extends Service {
     ctx.effect(() => ctx.agents.setFactory(this.factory), 'agentLoop.setFactory()')
     // The harness engine brings its own model list: the picker reads it from the harness (harness-models.ts).
     if (this.config.engine === 'yumi-code') ctx.llm.registerAdapter([HARNESS_PROVIDER], new HarnessModelsAdapter(() => this.harnessCommand()))
+    // Settings > Models links to the harness's own providers editor; a save there refreshes the picker.
+    const providersEditor = new ProvidersEditor(() => this.harnessCommand(), () => { ctx.emit('llm/models-updated', HARNESS_PROVIDER) })
+    ctx.effect(() => () => { providersEditor.close() }, 'agent-loop: providers editor')
     // The account screen's routes, where a page can reach this Host.
     ctx.inject(['connection'], (routeCtx) => {
       const answer = async (state: Promise<YumiAccountState> | YumiAccountState): Promise<Response> => Response.json(await state)
@@ -289,6 +293,12 @@ export class AgentLoop extends Service {
         requestBody: 'buffered',
         fetch: async () => Response.json(harness ? await this.yumiAccount.offers() : { url: null }),
       }), 'agent-loop: Yumi account offers route')
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_PROVIDERS_EDITOR_PATH,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: async () => Response.json(harness ? await providersEditor.open() : { state: 'not-harness' }),
+      }), 'agent-loop: providers editor route')
     })
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)

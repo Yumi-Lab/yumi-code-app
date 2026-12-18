@@ -70,7 +70,7 @@ export class HarnessModelsAdapter extends LlmAdapter {
   stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     throw new LlmError(
       `provider "${HARNESS_PROVIDER}" (model "${options.model}") is run by the Yumi Code harness for agent turns only; `
-      + 'a direct model call (session title, summary) needs a provider configured in Settings > Models',
+      + 'a direct model call (session title, summary) does not go through the harness, so it has no model to run on',
       'INVALID_REQUEST',
     )
   }

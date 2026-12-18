@@ -46,3 +46,21 @@ export const YUMI_ACCOUNT_OFFERS_PATH = `${YUMI_ACCOUNT_PATH}/offers`
  * - `error`: the harness could not read the catalog; its own words.
  */
 export type YumiAccountOffers = { url: string | null } | { error: string }
+
+/**
+ * Owner-only Host route (POST) that starts the Yumi Code harness's providers editor, or joins the one running, and
+ * answers its {@link YumiProvidersEditor}. The harness's `~/.yumi/config.env` is the one source of providers: the page
+ * links to the editor and keeps no provider of its own.
+ */
+export const YUMI_PROVIDERS_EDITOR_PATH = '/api/yumi-code/providers-editor'
+
+/**
+ * The harness's providers editor, as the Host knows it.
+ * - `not-harness`: turns do not run on the Yumi Code harness; the Models page keeps its own provider cards.
+ * - `open`: the editor serves its page at `url` (loopback, with the editor's token).
+ * - `unavailable`: the editor did not start; `message` is the harness's own words.
+ */
+export type YumiProvidersEditor =
+  | { state: 'not-harness' }
+  | { state: 'open'; url: string }
+  | { state: 'unavailable'; message: string }

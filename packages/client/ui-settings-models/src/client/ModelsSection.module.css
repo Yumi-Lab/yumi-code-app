@@ -1301,3 +1301,9 @@ select.input {
     font-size: 16px;
   }
 }
+
+/* A link drawn as the page's secondary button (the harness's providers editor). */
+.linkButton {
+  align-self: flex-start;
+  text-decoration: none;
+}
