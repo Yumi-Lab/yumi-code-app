@@ -76,9 +76,18 @@
   white-space: nowrap;
 }
 
-/* Full-viewport layer (figma Mask 501:29946 #000@24%): mask tokens match the
-   Modal primitive (--dsw-alias-bg-mask-1 + --dsw-mask-blur). */
+/* The settings window's measures live here, once (the SynapMail settings window, 2026-12-18): a centered window up to
+   1000px wide and 760px high, a 13rem navigation rail, a 40% mask with a light blur, and 150ms of fade and zoom on
+   opening and closing. */
 .overlay {
+  --settings-width: min(1000px, calc(100vw - 2rem));
+  --settings-height: min(86vh, 760px, calc(100vh - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))));
+  --settings-rail: 13rem;
+  --settings-radius: var(--dsw-radius-lg);
+  --settings-mask: rgb(0 0 0 / 40%);
+  --settings-mask-blur: blur(4px);
+  --settings-motion: 150ms;
+
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -87,21 +96,51 @@
   justify-content: center;
 }
 
+/* Closing, the window fades out while the page underneath already takes the pointer. */
+.overlay[data-closing] {
+  pointer-events: none;
+}
+
+.mask,
+.panel {
+  animation: settingsFade var(--settings-motion) ease-out;
+}
+
+.overlay[data-closing] .mask,
+.overlay[data-closing] .panel {
+  animation: settingsFade var(--settings-motion) ease-in reverse forwards;
+}
+
+@keyframes settingsFade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation-name: settingsFadeZoom;
+  }
+
+  .overlay[data-closing] .panel {
+    animation-name: settingsFadeZoom;
+  }
+}
+
+@keyframes settingsFadeZoom {
+  from { opacity: 0; transform: scale(0.95); }
+}
+
 /* The full-viewport overlay blocks background clicks above the painted mask too. */
 .mask {
   position: absolute;
   inset: var(--dsh-frame-chrome-top, 0px) 0 0;
-  background: var(--dsw-alias-bg-mask-1);
-  backdrop-filter: var(--dsw-mask-blur);
+  background: var(--settings-mask);
+  backdrop-filter: var(--settings-mask-blur);
 }
 
-/* Settings uses a shared 824×800 panel; longer sections scroll
-   inside the options column; the navigation scrolls independently. One height for
-   every section, taken from the viewport rather than the content, because a
-   content-sized panel would resize under the pointer on every nav click.
-   The viewport height leaves 24px of air above and below, widened to the
-   frame's published overlay inset on both sides, so the panel sits centered
-   and clear of the strip.
+/* One window size for every section (see .overlay); longer sections scroll inside the options column and the
+   navigation scrolls independently. The height comes from the viewport rather than the content, because a
+   content-sized panel would resize under the pointer on every nav click, and it never comes closer than 24px (or
+   the frame's published overlay inset) to the viewport's top and bottom.
    The four shell seats are direct children placed by area: the rail's title
    and the content header share the first row, the rail's cells and the active
    section the second. Narrow browser windows use a full-viewport panel and
@@ -110,15 +149,15 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-columns: var(--settings-rail) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'title header'
     'nav options';
-  width: 824px;
-  height: min(800px, calc(100vh - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))));
-  max-width: calc(100vw - 48px);
-  border-radius: var(--dsw-radius-panel);
+  width: var(--settings-width);
+  height: var(--settings-height);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--settings-radius);
   overflow: hidden;
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-elevation-prominent);
@@ -137,6 +176,11 @@
 
 /* Nav rail (figma .Setting-nav 501:29958): the track's cells, pad
    (12,0), no own fill — the panel white shows through. */
+.nav,
+.navTitle {
+  border-inline-end: 1px solid var(--dsw-alias-border-l2);
+}
+
 .nav {
   grid-area: nav;
   min-width: 0;
@@ -286,7 +330,17 @@
     width: 100%;
     max-width: none;
     height: 100%;
+    border: 0;
     border-radius: 0;
+  }
+
+  :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navTitle {
+    border-inline-end: 0;
+  }
+
+  :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .nav {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--dsw-alias-border-l2);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navTitle {

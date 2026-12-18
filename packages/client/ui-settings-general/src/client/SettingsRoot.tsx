@@ -47,6 +47,9 @@ type PanelProps = {
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
+  /** Set while the closed panel plays its closing fade; it then calls `onClosed`. */
+  closing: boolean
+  onClosed: () => void
 }
 
 /**
@@ -55,7 +58,7 @@ type PanelProps = {
  * document-level Escape (mounted only while open, so the listener lifetime is
  * the panel's).
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
+function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, closing, onClosed }: PanelProps) {
   // Opened without a requested section, the panel shows the first row and keeps showing that section when another
   // row registers ahead of it, as the account section does once a sign-in completes.
   const [openedOn] = useState(() => rows[0]?.id)
@@ -66,15 +69,21 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   const titleId = useId()
 
   const panel = useRef<HTMLDivElement>(null)
-  useModalLayer(panel, true, onClose)
+  useModalLayer(panel, !closing, onClose)
+  // A panel with no running animation (reduced motion turned off by the browser, or no layout engine) closes at once.
+  useLayoutEffect(() => {
+    const element = panel.current
+    if (closing && (element === null || typeof element.getAnimations !== 'function' || element.getAnimations().length === 0)) onClosed()
+  }, [closing, onClosed])
 
   // Portalled beside #root like the Modal primitive: a covering surface mounted
   // inside the root would precede the columns' chrome in document order, so a
   // chrome row that declares window drag after it would override its subtraction.
   return (
-    <div className={css.overlay} role="presentation">
+    <div className={css.overlay} role="presentation" data-closing={closing ? '' : undefined}>
       <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        onAnimationEnd={(event) => { if (closing && event.target === event.currentTarget) onClosed() }}>
         {/* The four seats stay direct children of the panel and take their
             places from its grid: title and header share the first row, the
             navigation and the active section the second. */}
@@ -134,6 +143,15 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()
   const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())
   const [showRecovery, setShowRecovery] = useState(false)
+  // The panel stays mounted for its closing fade after `open` turns false; derived during render, so the panel is
+  // never unmounted and mounted again between the two.
+  const [shownOpen, setShownOpen] = useState(open)
+  const [closing, setClosing] = useState(false)
+  if (shownOpen !== open) {
+    setShownOpen(open)
+    setClosing(!open)
+  }
+  const closed = useCallback(() => { setClosing(false) }, [])
   const [holdConnecting, setHoldConnecting] = useState(false)
   const connectingShownAt = useRef<number | undefined>(undefined)
 
@@ -263,7 +281,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
           t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />
       </div>
-      {open && (
+      {(open || closing) && (
         <Portal>
           <SettingsPanel
             rows={rows}
@@ -272,6 +290,8 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
             activeId={activeId}
             onSelect={actions.select}
             onClose={close}
+            closing={!open}
+            onClosed={closed}
           />
         </Portal>
       )}
