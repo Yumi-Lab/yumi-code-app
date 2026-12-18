@@ -29,3 +29,7 @@
   line-height: 20px;
   color: var(--dsw-alias-label-secondary);
 }
+
+.note a {
+  color: var(--dsw-alias-link);
+}

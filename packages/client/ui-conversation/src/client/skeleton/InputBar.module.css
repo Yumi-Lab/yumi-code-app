@@ -400,9 +400,9 @@
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsw-alias-button-info-fill);
-  /* On-color ink, not the foreground token: the arrow stays white on the blue
-     fill in both themes (design 34:10465). */
-  color: var(--dsw-alias-label-on-color);
+  /* The fill's own ink, not the foreground token: the arrow keeps the same
+     color on the accent fill in both themes (ui-theme yumi-brand.css). */
+  color: var(--dsw-alias-button-info-label);
   cursor: pointer;
   transition: background-color 100ms ease;
 }

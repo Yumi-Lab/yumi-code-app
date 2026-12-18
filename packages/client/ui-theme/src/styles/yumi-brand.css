@@ -1,0 +1,40 @@
+/* The Yumi accent, once. Three colors carry it, and the design platform's accent aliases point at them, so every
+ * surface that used the platform's blue now takes the Yumi yellow without a local color:
+ *  - --yumi-accent (#E8B923): fills and marks (send button, active marks, drop zones, rails);
+ *  - --yumi-accent-text (#9a6400): accent text and focus rings on light backgrounds, where the yellow itself has
+ *    1.8:1 against white; #9a6400 has 5.0:1 on white and 4.55:1 on the 16% tint below;
+ *  - --yumi-on-accent (#181818): text and icons on the yellow (9.6:1); white on it has 1.8:1.
+ * On the dark theme the yellow itself is the accent text: 7:1 or more on the dark surfaces.
+ * Loaded after design-platform.css, whose same selectors it overrides. */
+body {
+  --yumi-accent: #e8b923;
+  --yumi-accent-text: #9a6400;
+  --yumi-on-accent: #181818;
+  --yumi-accent-tint: color-mix(in srgb, var(--yumi-accent) 16%, white);
+  --dsw-alias-button-info-hover: color-mix(in srgb, var(--yumi-accent) 88%, black);
+  --dsw-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--yumi-accent) 45%, white);
+  /* Light only: the dark theme keeps its neutral bubble and active row. */
+  --dsw-specific-bubble: color-mix(in srgb, var(--yumi-accent) 12%, white);
+  --dsw-specific-bubble-highlight: color-mix(in srgb, var(--yumi-accent) 30%, white);
+  --dsw-specific-sidebar-nav-item-active-accent: var(--yumi-accent-tint);
+}
+
+body[data-ds-dark-theme] {
+  --yumi-accent-text: var(--yumi-accent);
+  --yumi-accent-tint: color-mix(in srgb, var(--yumi-accent) 18%, var(--dsw-alias-bg-base));
+  --dsw-alias-button-info-hover: color-mix(in srgb, var(--yumi-accent) 88%, white);
+  --dsw-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--yumi-accent) 55%, white);
+}
+
+/* Both themes: the dark selector matches design-platform.css's own and comes after it. */
+body,
+body[data-ds-dark-theme] {
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--yumi-accent);
+  --dsw-alias-button-info-fill: var(--yumi-accent);
+  --dsw-alias-button-info-label: var(--yumi-on-accent);
+  --dsw-alias-link: var(--yumi-accent-text);
+  --dsw-alias-state-business-primary: var(--yumi-accent-text);
+  --dsw-alias-state-business-tertiary: var(--yumi-accent-tint);
+  --dsw-alias-label-deep-diving: var(--yumi-accent-text);
+  --dsw-alias-toast-action: var(--yumi-accent);
+}
