@@ -139,6 +139,17 @@
   height: 0;
 }
 
+/* The Yumi mascot, in the accent, rides the card's top edge at the end of its rounded corner: half above the
+   stroke, so the draft never runs under it. Static: no hover state, no motion, and presses pass through it. */
+.mascot {
+  position: absolute;
+  top: 0;
+  inset-inline-end: calc(var(--dsw-radius-panel) + 8px);
+  translate: 0 -50%;
+  color: var(--yumi-accent);
+  pointer-events: none;
+}
+
 /* The draft's scrollport, and the ONLY scrolling box in the composer. The
    contenteditable grows with its content inside; the 14-line cap lives here
    because this is the box the cap describes. */
