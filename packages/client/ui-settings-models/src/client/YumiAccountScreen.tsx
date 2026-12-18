@@ -36,17 +36,17 @@ export type YumiAccountScreenProps = PropsRuntime<'shell.overlay'> & InjectFace<
 /**
  * Ask the Host one account route.
  * @param path - the route.
- * @param method - GET reads the state, POST starts the sign-in, the key sign-in or the sign-out.
+ * @param method - GET reads the state (or the offers), POST starts the sign-in, the key sign-in or the sign-out.
  * @param body - the JSON body of a POST that takes one.
- * @returns the Host's account state.
+ * @returns the route's answer: the account state unless `T` names another (the offers).
  * @throws {Error} When the Host refuses or cannot be reached.
  */
-export async function askHost(path: string, method: 'GET' | 'POST', body?: unknown): Promise<YumiAccountState> {
+export async function askHost<T = YumiAccountState>(path: string, method: 'GET' | 'POST', body?: unknown): Promise<T> {
   const response = await fetchHostRoute(path, body === undefined
     ? { method }
     : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   if (!response.ok) throw new Error(`Yumi account: ${method} ${path} answered ${response.status}: ${await response.text()}`)
-  return await response.json() as YumiAccountState
+  return await response.json() as T
 }
 
 /**

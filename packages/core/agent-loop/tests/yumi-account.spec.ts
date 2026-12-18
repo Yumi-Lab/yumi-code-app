@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HARNESS_ACCOUNT_REQUIRED_REASON } from '../src/harness.ts'
+import { accountOffers } from '../src/harness-models.ts'
 import { YumiAccount, accountKeyBody, accountStatus, probeState, type HarnessAccountStatus } from '../src/yumi-account.ts'
 
 const REFUSAL = 'No Yumi Code account is connected. Run `yumi-code account login` to sign in.'
@@ -168,4 +169,40 @@ it('takes exactly {"key": "..."} on the key route, and says what is wrong and wh
   expect(accountKeyBody('{"key":12}')).toMatchObject({ error: { loc: ['body', 'key'] } })
   expect(accountKeyBody('abc')).toMatchObject({ error: { loc: ['body'] } })
   expect(accountKeyBody('[]')).toMatchObject({ error: { loc: ['body'] } })
+})
+
+/**
+ * `yumi-code models --json` for an account on the free plan, captured on 2026-12-18 from a harness built at yumi-cli
+ * 5e310f230 (johndoe@3d-expert.fr), trimmed to two models and one price; the path is replaced.
+ */
+const CAPTURED_FREE_PLAN = '{"path":"/home/person/.yumi/config.env","providers":[{"name":"yumi","base_url":"https://api.yumi-lab.ai/v1","has_key":true,"refs":["yumi:lime-1.5-free","yumi:go-image-2.5-flash"],"models":[{"ref":"yumi:lime-1.5-free","included":true},{"ref":"yumi:go-image-2.5-flash","included":false,"available_from":{"plan":"Ulysse","prices":[{"currency":"CNY","period":"month","amount_minor":4900}],"subscribe_url":"https://yumi-lab.ai"}}]}]}'
+
+/**
+ * A stand-in harness that prints `stdout` and exits with `code`, whatever it is asked.
+ * @returns the executable's path.
+ */
+function printingHarness(stdout: string, code: number): string {
+  const dir = mkdtempSync(join(tmpdir(), 'yumi-offers-'))
+  dirs.push(dir)
+  const path = join(dir, 'yumi-code')
+  writeFileSync(path, `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(stdout)} + '\\n')\nprocess.exitCode = ${code}\n`)
+  chmodSync(path, 0o755)
+  return path
+}
+
+it('points to the gateway offers when the plan leaves a Yumi model out, and to nothing when it includes them all', () => {
+  expect(accountOffers(JSON.parse(CAPTURED_FREE_PLAN))).toEqual({ url: 'https://yumi-lab.ai' })
+  expect(accountOffers({ providers: [{ name: 'yumi', models: [{ ref: 'yumi:prime-1.1', included: true }] }] })).toEqual({ url: null })
+  expect(accountOffers({ providers: null })).toEqual({ url: null })
+  expect(accountOffers({ providers: [{ name: 'yumi', models: [{ ref: 'yumi:x', included: false, available_from: { plan: 'P', subscribe_url: 'javascript:alert(1)' } }] }] }))
+    .toMatchObject({ error: expect.stringContaining('not a web address') })
+})
+
+it('reads the offers from the listing a harness prints before exiting 1, and says why when there is none', async () => {
+  const unreadable = JSON.stringify({ path: '/x', providers: [{ name: 'yumi', refs: [], error: 'catalog: dial tcp: connection refused' }] })
+  await expect(new YumiAccount(() => Promise.resolve(printingHarness(CAPTURED_FREE_PLAN, 0))).offers()).resolves.toEqual({ url: 'https://yumi-lab.ai' })
+  await expect(new YumiAccount(() => Promise.resolve(printingHarness(unreadable, 1))).offers())
+    .resolves.toEqual({ error: 'catalog: dial tcp: connection refused' })
+  await expect(new YumiAccount(() => Promise.resolve(printingHarness('unknown command "models"', 2))).offers())
+    .resolves.toMatchObject({ error: expect.stringContaining('exit 2, no JSON listing') })
 })

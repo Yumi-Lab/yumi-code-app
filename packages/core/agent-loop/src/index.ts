@@ -36,7 +36,8 @@ import { installHarness } from './harness-install.ts'
 import { HARNESS_PROVIDER, HarnessModelsAdapter } from './harness-models.ts'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import {
-  YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH, YUMI_ACCOUNT_PATH, type YumiAccountState,
+  YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH, YUMI_ACCOUNT_OFFERS_PATH, YUMI_ACCOUNT_PATH,
+  type YumiAccountState,
 } from '@deepseek-ai/dsh-client-store'
 import { YumiAccount, accountKeyBody } from './yumi-account.ts'
 import type {} from './runtime-context.ts'
@@ -282,6 +283,12 @@ export class AgentLoop extends Service {
           return 'error' in body ? Response.json(body, { status: 422 }) : answer(this.yumiAccount.useKey(body.key))
         },
       }), 'agent-loop: Yumi account key route')
+      routeCtx.effect(() => routeCtx.connection.fetch.register({
+        path: YUMI_ACCOUNT_OFFERS_PATH,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        fetch: async () => Response.json(harness ? await this.yumiAccount.offers() : { url: null }),
+      }), 'agent-loop: Yumi account offers route')
     })
     ctx.systemPrompt.variable('provider', context => context.modelSelection?.provider ?? context.agent?.options.provider)
     ctx.systemPrompt.variable('model', context => context.modelSelection?.model ?? context.agent?.options.model)

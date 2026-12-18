@@ -35,3 +35,14 @@ export type YumiAccountState =
   | { state: 'required'; message: string; signupUrl: string }
   | { state: 'signing-in'; url: string }
   | { state: 'unavailable'; message: string }
+
+/** Owner-only Host route answering the signed-in account's {@link YumiAccountOffers}. */
+export const YUMI_ACCOUNT_OFFERS_PATH = `${YUMI_ACCOUNT_PATH}/offers`
+
+/**
+ * Where the signed-in account's plan stops, as the harness reads the gateway's catalog for it (`models --json`). An
+ * account without a paid plan is still signed in: the harness runs, and the person's own API keys work.
+ * - `url`: the gateway's subscribe address when some Yumi model is outside the account's plan; null when none is.
+ * - `error`: the harness could not read the catalog; its own words.
+ */
+export type YumiAccountOffers = { url: string | null } | { error: string }

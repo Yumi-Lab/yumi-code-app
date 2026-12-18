@@ -9,8 +9,9 @@
  */
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import type { YumiAccountState } from '@deepseek-ai/dsh-client-store'
+import type { YumiAccountOffers, YumiAccountState } from '@deepseek-ai/dsh-client-store'
 import { HARNESS_ACCOUNT_REQUIRED_REASON, type HarnessLine } from './harness.ts'
+import { MODELS_ARGS, accountOffers, type HarnessModels } from './harness-models.ts'
 
 /**
  * The cheapest launch that passes the harness's account check: print mode with its stream-json start-failure line,
@@ -227,6 +228,22 @@ export class YumiAccount {
       this.known = { ...after, message: outcome.error?.message ?? outcome.stderr.at(-1) ?? `${command} account login --key-stdin failed` }
     }
     return this.known ?? after
+  }
+
+  /**
+   * Where the account's plan stops, read afresh each time from the gateway catalog the harness lists: a subscription
+   * changes it, and the catalog is not the offline account state `status()` keeps. The harness prints its listing even
+   * when it exits 1 for a provider's error, so the listing is read whatever the exit code.
+   * @returns the subscribe address, null when the plan includes every Yumi model, or why the catalog was not read.
+   */
+  async offers(): Promise<YumiAccountOffers> {
+    const command = await this.command()
+    const outcome = await run(command, MODELS_ARGS)
+    try {
+      return accountOffers(JSON.parse(outcome.stdout.join('\n')) as HarnessModels)
+    } catch {
+      return { error: `${command} ${MODELS_ARGS.join(' ')}: ${outcome.error?.message ?? outcome.stderr.at(-1) ?? `exit ${outcome.code}, no JSON listing`}` }
+    }
   }
 
   /**

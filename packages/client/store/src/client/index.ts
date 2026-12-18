@@ -18,9 +18,10 @@ import { clientState } from './client-state.ts'
 export { CLIENT_STATE_GLOBAL, CLIENT_STATE_MAX_CHARS, CLIENT_STATE_PATH, clientState, fetchHostRoute } from './client-state.ts'
 export type { ClientState, ClientStateChange } from './client-state.ts'
 export {
-  YUMI_ACCOUNT_CHECK_EVENT, YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH, YUMI_ACCOUNT_PATH,
+  YUMI_ACCOUNT_CHECK_EVENT, YUMI_ACCOUNT_KEY_PATH, YUMI_ACCOUNT_LOGIN_PATH, YUMI_ACCOUNT_LOGOUT_PATH,
+  YUMI_ACCOUNT_OFFERS_PATH, YUMI_ACCOUNT_PATH,
 } from './yumi-account.ts'
-export type { YumiAccountState } from './yumi-account.ts'
+export type { YumiAccountOffers, YumiAccountState } from './yumi-account.ts'
 
 // Store contract types are ui-slots authority; re-exported beside the engine
 // so store consumers get one import path.
