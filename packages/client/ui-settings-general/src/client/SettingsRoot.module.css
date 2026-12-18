@@ -84,7 +84,7 @@
   --settings-height: min(86vh, 760px, calc(100vh - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))));
   --settings-rail: 13rem;
   --settings-radius: var(--dsw-radius-lg);
-  --settings-mask: rgb(0 0 0 / 40%);
+  --settings-mask: var(--dsw-alias-bg-mask-window);
   --settings-mask-blur: blur(4px);
   --settings-motion: 150ms;
 
@@ -175,7 +175,6 @@
   box-sizing: border-box;
   width: var(--settings-width);
   height: var(--settings-height);
-  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: var(--settings-radius);
   overflow: hidden;
   background: var(--dsw-alias-bg-layer-2);
@@ -197,7 +196,7 @@
    (12,0), no own fill — the panel white shows through. */
 .nav,
 .navTitle {
-  border-inline-end: 1px solid var(--dsw-alias-border-l2);
+  border-inline-end: var(--dsh-hairline-width, 0.5px) solid var(--dsw-alias-border-l2);
 }
 
 .nav {
@@ -349,7 +348,6 @@
     width: 100%;
     max-width: none;
     height: 100%;
-    border: 0;
     border-radius: 0;
   }
 
@@ -359,7 +357,7 @@
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .nav {
     border-inline-end: 0;
-    border-block-end: 1px solid var(--dsw-alias-border-l2);
+    border-block-end: var(--dsh-hairline-width, 0.5px) solid var(--dsw-alias-border-l2);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navTitle {
