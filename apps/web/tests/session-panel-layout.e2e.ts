@@ -18,7 +18,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { reloadWithClientState, savedClientStateEntry, saveFailureShot, startWithClientStateEntries } from './support.ts'
+import { savedClientStateEntry, saveFailureShot } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
@@ -27,6 +27,8 @@ const SEED_ID = brandString<SessionId>('session-panel-layout-web-e2e')
 const TRANSCRIPT = 880
 /** The gutter that holds the docked panel: 40px clear of the transcript, its 300px minimum width, and the 8px edge inset. */
 const DOCK_GUTTER = 348
+/** Test-only page style that holds the transcript at `TRANSCRIPT` whatever the frame's width. */
+const PIN_TRANSCRIPT = `[data-conversation-content]{--dsh-chat-content-width-resolved:${String(TRANSCRIPT)}px !important}`
 
 /** What a frame or a sought moment of the panel's motion shows; the panel's fields are null while it does not render. */
 interface MotionFrame {
@@ -148,8 +150,7 @@ async function openSeed(page: Page): Promise<void> {
 /**
  * What the layout says around the panel: the frame and the transcript column
  * in it, the scrollport's end inset, how far the composer card's center sits
- * from the column's, each width handle's width and its distance from the
- * column edge it follows, the dock probe, the panel, and the toggle.
+ * from the column's, the dock probe, the panel, and the toggle.
  */
 function layout(page: Page) {
   return page.evaluate(() => {
@@ -163,10 +164,6 @@ function layout(page: Page) {
     const card = need('[data-composer-card]').getBoundingClientRect()
     const panel = document.querySelector<HTMLElement>('[data-session-panel]')
     const box = panel?.getBoundingClientRect()
-    const handle = (side: 'left' | 'right'): { width: number; gap: number } => {
-      const strip = need(`[data-width-handle="${side}"]`).getBoundingClientRect()
-      return { width: strip.width, gap: side === 'left' ? flow.left - strip.right : strip.left - flow.right }
-    }
     return {
       frame: frame.width,
       column: flow.width,
@@ -174,7 +171,6 @@ function layout(page: Page) {
       after: frame.right - flow.right,
       inset: getComputedStyle(need('[data-conversation-scroll]')).paddingInlineEnd,
       composerOffset: (card.left + card.right - flow.left - flow.right) / 2,
-      handles: { left: handle('left'), right: handle('right') },
       probe: need('[data-session-panel-probe]').getBoundingClientRect().width,
       presentation: panel?.dataset['sessionPanel'] ?? null,
       expanded: need('[data-session-panel-toggle]').getAttribute('aria-expanded'),
@@ -254,12 +250,6 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     return setFrame(TRANSCRIPT + 2 * gutter)
   }
 
-  /** Forget a dragged transcript width, so the next resize publishes the default again; the page reads it at load. */
-  async function forgetWidth(): Promise<void> {
-    await reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-    await page.locator('[data-conversation-scroll]').waitFor()
-  }
-
   beforeAll(async () => {
     scaffold = await launchWebScaffold()
     await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID)
@@ -300,7 +290,6 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: DOCK_GUTTER + 100, after: DOCK_GUTTER + 100, inset: '0px', composerOffset: 0, ...docked,
       panel: { width: 360, clear: 80, edge: 8 },
     })
-    expect([wide.handles.left.width, wide.handles.right.width]).toEqual([10, 10])
 
     // The narrowest gutter that holds the panel by itself.
     await setGutter(DOCK_GUTTER)
@@ -322,10 +311,6 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: 172, after: DOCK_GUTTER, inset: '176px', composerOffset: 0, ...docked,
       panel: { width: 300, clear: 40, edge: 8 },
     })
-    // The width handles moved with the column and keep their width.
-    expect([moved.handles.left.width, moved.handles.right.width]).toEqual([10, 10])
-    expect(moved.handles.left.gap).toBeCloseTo(wide.handles.left.gap, 1)
-    expect(moved.handles.right.gap).toBeCloseTo(wide.handles.right.gap, 1)
     // Neither a press in the transcript's start gutter nor Escape closes the docked panel.
     await page.locator('[data-conversation-scroll]').click({ position: { x: 8, y: 8 } })
     await page.keyboard.press('Escape')
@@ -351,10 +336,10 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-panel-overlay'))
     await openSession()
     const toggle = page.locator('[data-session-panel-toggle]')
-    // A stored width holds the column at 880px in these frames, so the boundary is 880 + 32 + 348.
-    onTestFinished(forgetWidth)
-    await reloadWithClientState(page, { set: { 'dsh.conversation.contentWidth': '880' } })
-    await page.locator('[data-conversation-scroll]').waitFor()
+    // Test-only page style: the column holds 880px in these frames, where it would follow the frame, so the
+    // boundary is 880 + 32 + 348.
+    const pinned = await page.addStyleTag({ content: PIN_TRANSCRIPT })
+    onTestFinished(() => pinned.evaluate((element) => { document.head.removeChild(element) }))
 
     // The narrowest frame that makes room leaves the column its 32px side inset at the start edge.
     await setFrame(TRANSCRIPT + 32 + DOCK_GUTTER)
@@ -364,8 +349,6 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: 32, after: DOCK_GUTTER, inset: '316px', composerOffset: 0, probe: 1, expanded: 'true',
       panel: { width: 300, clear: 40, edge: 8 },
     })
-    // The start handle has no gutter left to sit in; the end handle keeps its place before the panel.
-    expect([last.handles.left.width, last.handles.right.width]).toEqual([0, 10])
 
     // One pixel less makes none: the column stays centered at its width and the panel hides.
     await setFrame(TRANSCRIPT + 32 + DOCK_GUTTER - 1)
@@ -390,52 +373,6 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     await setFrame(TRANSCRIPT + 32 + DOCK_GUTTER)
     await shows(page, 'docked')
     expect(await layout(page)).toMatchObject({ before: 32, after: DOCK_GUTTER, expanded: 'true', panel: { width: 300, clear: 40, edge: 8 } })
-    expect(tripwire.pageErrors).toEqual([])
-  })
-
-  it('resizes the transcript from either width handle beside the docked panel, moving only its start edge', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-panel-width'))
-    await openSession()
-    await forgetWidth()
-    onTestFinished(forgetWidth)
-    await setGutter(260)
-    await shows(page, 'docked')
-    /** Drag a width handle `dx` pixels in one move and wait for the width it stores. */
-    const drag = async (side: 'left' | 'right', dx: number, stored: string): Promise<void> => {
-      const strip = (await page.locator(`[data-width-handle="${side}"]`).boundingBox())!
-      const x = strip.x + strip.width / 2
-      await page.mouse.move(x, 400)
-      await page.mouse.down()
-      await page.mouse.move(x + dx, 400)
-      await page.mouse.up()
-      await expect.poll(() => savedClientStateEntry(page, 'dsh.conversation.contentWidth')).toBe(stored)
-    }
-    const beside = { presentation: 'docked', panel: { width: 300, clear: 40, edge: 8 } }
-
-    // The panel holds the column's end edge: 40px of travel on the start handle moves the start edge 40px.
-    await drag('left', -40, '920')
-    expect(await layout(page)).toMatchObject({ column: 920, before: 132, after: DOCK_GUTTER, ...beside })
-    // The end handle sits between the column and the panel; travel toward the panel widens the column the same way.
-    await drag('right', 20, '940')
-    expect(await layout(page)).toMatchObject({ column: 940, before: 112, after: DOCK_GUTTER, ...beside })
-    await drag('left', 60, '880')
-    expect(await layout(page)).toMatchObject({ column: TRANSCRIPT, before: 172, after: DOCK_GUTTER, ...beside })
-
-    // In a gutter that holds the panel the column is centered, and both edges move with the pointer.
-    await setGutter(DOCK_GUTTER + 100)
-    await drag('right', 20, '920')
-    expect(await layout(page)).toMatchObject({ column: 920, before: 428, after: 428, inset: '0px', presentation: 'docked' })
-
-    // Dragged wider than the start gutter can give, the column takes its room back: the panel hides and the column centers.
-    await setGutter(260)
-    expect(await layout(page)).toMatchObject({ column: 920, before: 132, after: DOCK_GUTTER, ...beside })
-    await drag('left', -110, '1030')
-    await shows(page, null)
-    expect(await layout(page)).toMatchObject({ column: 1030, before: 185, after: 185, inset: '0px', probe: 0, expanded: 'false' })
-    // Narrowed again, the panel docks without the toggle.
-    await drag('left', 20, '990')
-    await shows(page, 'docked')
-    expect(await layout(page)).toMatchObject({ column: 990, before: 62, after: DOCK_GUTTER, ...beside })
     expect(tripwire.pageErrors).toEqual([])
   })
 
@@ -950,9 +887,9 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     const fractional = await newPanelPage(browser)
     onTestFinished(() => fractional.close())
     await fractional.setViewportSize({ width: 2560, height: 1000 })
-    await startWithClientStateEntries(fractional, { 'dsh.conversation.contentWidth': '880' })
     await fractional.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await openSeed(fractional)
+    await fractional.addStyleTag({ content: PIN_TRANSCRIPT })
     /*
      * Test-only page style: an explicit Conversation body width leaves the scrollport a 1264.5px border box after its 2px
      * end margin, and Chromium's 5px scrollbar leaves a clientWidth of 1259.5px before DOM rounding; the clientWidth

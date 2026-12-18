@@ -4,7 +4,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from '../../apps/web/tests/scaffold.ts'
-import { newEnglishPage, startWithClientStateDefault } from '../../apps/web/tests/support.ts'
+import { newEnglishPage } from '../../apps/web/tests/support.ts'
 import { HISTORY_TURNS, SESSION_ID, syntheticHistory } from './synthetic-history.ts'
 
 const SAMPLES = 2
@@ -199,8 +199,9 @@ async function measureFixedColumn(browser: Browser, url: string): Promise<void> 
   try {
     const consoleWatch = watchConsole(page)
     await page.setViewportSize(FIXED_VIEWPORT)
-    await startWithClientStateDefault(page, 'dsh.conversation.contentWidth', String(FIXED_COLUMN_PX))
     const elements = await openLoadedSidebar(page, url)
+    // Bench-only page style: the column holds its width while the panel moves, where it would follow the frame.
+    await page.addStyleTag({ content: `[data-conversation-content]{--dsh-chat-content-width-resolved:${String(FIXED_COLUMN_PX)}px !important}` })
     const panelSelector = '[data-sidebar-right-panel="push"][data-sidebar-right-open]'
     const panel = page.locator(panelSelector)
     // The sliding dock items animate inside the panel, independently of its grid track.

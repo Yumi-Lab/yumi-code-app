@@ -362,7 +362,6 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     },
     slots: {
       views: { scope: 'session' },
-      widthControls: { scope: 'root' },
     },
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
       hooks: {

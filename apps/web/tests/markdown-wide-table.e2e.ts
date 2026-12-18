@@ -20,7 +20,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, reloadWithClientState, saveClientState, savedClientState, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveClientState, savedClientState, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/markdown-wide-table', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(
@@ -446,45 +446,6 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
     await expect.poll(position).toEqual(resting)
     await short.evaluate((element) => { element.blur() })
     await expect.poll(position).toEqual(resting)
-    expect(tripwire.pageErrors).toEqual([])
-  }, 120_000)
-
-  it('keeps the width handle usable beside an overflowing table', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-width-handle-hit'))
-    await settleAt(1680)
-    const wide = page.locator('[class*="tableScroll"]', { hasText: WIDE_MARKER })
-    await wide.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }) })
-    const handle = page.locator('[data-width-handle="right"]')
-    const [handleBox, tableBox] = await Promise.all([handle.boundingBox(), wide.boundingBox()])
-    if (handleBox === null || tableBox === null) throw new Error('Missing width handle or table geometry')
-    const x = handleBox.x + handleBox.width / 2
-    const y = tableBox.y + tableBox.height / 2
-    expect(await handle.evaluate((element, point) => document.elementFromPoint(point.x, point.y) === element, { x, y })).toBe(true)
-    const before = await readStop(page, 1680)
-    // Restore this page's width preference before the later viewport checks.
-    onTestFinished(async () => {
-      await reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-      // The reload reopens the Session but not the collapsed sidebar the layout checks measure against.
-      await page.getByText(TAIL_MARKER, { exact: true }).waitFor({ timeout: 15_000 })
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
-      await settleAt(1679)
-      await settleAt(1680)
-    })
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x - 130, y)
-    await page.mouse.up()
-    await expect.poll(async () => (await readStop(page, 1680)).tables[1]!.clientWidth)
-      .toBeLessThan(before.tables[1]!.clientWidth - 50)
-    const resized = await readStop(page, 1680)
-    const wrapped = resized.tables[1]!
-    expect(wrapped.clientWidth).toBe(640)
-    expect(withinProse(wrapped, resized.prose)).toBe(true)
-    expect(wrapped.overflow, 'the five columns fit at the minimum dragged width').toBe(0)
-    expect(wrapped.tableRight - wrapped.tableLeft)
-      .toBeLessThan(before.tables[1]!.tableRight - before.tables[1]!.tableLeft - 50)
-    expect(withinProse(resized.tables[2]!, resized.prose)).toBe(true)
-    expect(resized.tables[2]!.overflow).toBeGreaterThan(1)
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 

@@ -10,14 +10,10 @@ function ConversationSessionView({ renderSlot }: ConversationViewsProps) {
   return renderSlot('conversation.session', {})
 }
 
-function NoConversationWidthControls() {
-  return null
-}
-
 /**
  * Render the shared Conversation body and its occurrence-selected local Components.
  * @param props - Factory input, standard Session sources, and Conversation seats.
- * @returns the Conversation view, Composer, and optional width controls.
+ * @returns the Conversation view and Composer.
  */
 export function ConversationContent(props: ConversationContentProps) {
   const {
@@ -27,8 +23,6 @@ export function ConversationContent(props: ConversationContentProps) {
   } = props
   const session = useSession(snapshot => snapshot)
   const Views = useFactorySlot('views', ConversationSessionView)
-  const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
-  const [body, setBody] = useState<HTMLDivElement | null>(null)
   const pendingInteraction = useSessionStatus(snapshot =>
     sessionId === undefined ? undefined : snapshot.get(sessionId)?.pendingInteraction)
   const inputState = useInput(s => s)
@@ -51,9 +45,10 @@ export function ConversationContent(props: ConversationContentProps) {
   // their 100dvh/152px fallbacks. The transcript and the composer seat reset
   // them, so only the floating chrome is restyled. The scrollport's width goes
   // on the body as --dsh-conversation-viewport-width, where the end reserve's
-  // lengths derive from it for the scrollport and the width handles alike; the
-  // width counts the scrollport's padding, so the inset it sizes does not
-  // change it. Callback ref, not an effect; stable identity prevents observer
+  // lengths derive from it for the scrollport; the width counts the scrollport's
+  // padding, so the inset it sizes does not change it. The body's own width goes
+  // on it as --dsh-conversation-column-width, the one input of the transcript's
+  // reading width. Callback ref, not an effect; stable identity prevents observer
   // churn while the first blank session fills the resident body outlet.
   const seatObserver = useRef<ResizeObserver | null>(null)
   const seatResizeRef = useCallback((seat: HTMLDivElement | null): void => {
@@ -65,12 +60,23 @@ export function ConversationContent(props: ConversationContentProps) {
     /* v8 ignore next -- the scroll body renders only inside the Conversation body. */
     if (content === null) return
     let width: number | undefined
+    let column: number | undefined
     // Each measurement is written only when its own value changes: the observer
     // reports both boxes whenever either moves, and repeating a value would
     // restyle every inheritor of it for nothing.
     let seatHeight: number | undefined
     let viewportHeight: number | undefined
-    seatObserver.current = new ResizeObserver(() => {
+    seatObserver.current = new ResizeObserver((entries) => {
+      // The body's width comes from its own report, not a layout read: rounded, so a fractional
+      // column does not restyle the transcript on every sub-pixel move.
+      for (const entry of entries) {
+        if (entry.target !== content) continue
+        for (const size of entry.borderBoxSize) {
+          if (Math.round(size.inlineSize) === column) continue
+          column = Math.round(size.inlineSize)
+          content.style.setProperty('--dsh-conversation-column-width', `${column}px`)
+        }
+      }
       if (seat.offsetHeight !== seatHeight) {
         seatHeight = seat.offsetHeight
         scroller.style.setProperty('--dsh-composer-height', `${seatHeight}px`)
@@ -88,6 +94,7 @@ export function ConversationContent(props: ConversationContentProps) {
     seatObserver.current.observe(seat)
     // The scrollport's border box: its end inset changes only the content box, and no published length depends on that.
     seatObserver.current.observe(scroller, { box: 'border-box' })
+    seatObserver.current.observe(content, { box: 'border-box' })
   }, [])
 
   const sessionWorkspace = sessionId === undefined
@@ -214,7 +221,6 @@ export function ConversationContent(props: ConversationContentProps) {
 
   return (
     <div
-      ref={setBody}
       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
       data-conversation-content=""
       data-conversation-variant={props.variant}
@@ -231,7 +237,6 @@ export function ConversationContent(props: ConversationContentProps) {
           </div>
         ),
       })}
-      <WidthControls container={body} phase={phase} />
     </div>
   )
 }

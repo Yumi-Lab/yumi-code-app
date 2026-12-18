@@ -26,7 +26,6 @@ import {
   newEnglishPage,
   pinBrowserClock,
   pinHostClock,
-  reloadWithClientState,
   saveFailureShot,
   WEB_FIXTURE_TIME,
 } from './support.ts'
@@ -928,7 +927,7 @@ describe('web e2e: resident question composer round trip', () => {
     expect(sessionId).toBeDefined()
     const agent = scaffold.ctx.agents.get(sessionId as SessionId)
     expect(agent).toBeDefined()
-    // Sized for the chat-width drag range: the question takes three lines or
+    // Sized for the chat column's range: the question takes three lines or
     // fewer in the widest chat column and more in the narrowest, and the staged
     // description takes two lines or fewer and more.
     const question = `${Array.from({ length: 2 }, () => 'The rollout plan must name the release owner, the verification lanes that gate it, and the rollback path before the candidate is cut.').join(' ')} Which plan should we adopt?`
@@ -1001,35 +1000,19 @@ describe('web e2e: resident question composer round trip', () => {
         }).toBe(true)
         return await read()
       }
-      // The right transcript handle widens the content column by twice its
-      // outward travel. The composer seat covers the handle's lower part, so
-      // the gesture grabs it beside the transcript.
-      const dragChatWidth = async (travel: number) => {
-        const box = await page.locator('[data-width-handle="right"]').boundingBox()
-        if (box === null) throw new Error('The chat width handle is not rendered')
-        const x = box.x + box.width / 2
-        const y = box.y + 120
-        await page.mouse.move(x, y)
-        await page.mouse.down()
-        try {
-          await page.mouse.move(x + travel, y, { steps: 8 })
-        } finally {
-          await page.mouse.up()
-        }
-      }
-
       // Expanded copy is the user's choice and survives every width change below.
       const explicitToggle = await toggleFor(descriptionOf('Explicit install'))
       await explicitToggle.click()
       expect(await explicitToggle.getAttribute('aria-expanded')).toBe('true')
       expect(await composer.getByRole('radio', { name: 'Explicit install', exact: true }).getAttribute('aria-checked')).toBe('false')
 
-      await dragChatWidth(-400)
+      // The column follows the window: the narrow window gives it its minimum width.
+      await page.setViewportSize({ width: 900, height: 700 })
       const narrow = await settle()
       expect(narrow.question).toEqual({ lines: 2, clipped: true, overflows: true, toggle: 'expand' })
       expect(narrow.staged).toEqual({ lines: 1, clipped: true, overflows: true, toggle: 'expand' })
 
-      await dragChatWidth(600)
+      await page.setViewportSize({ width: 1680, height: 1000 })
       const wide = await settle()
       expect(wide.card.width).toBeGreaterThan(narrow.card.width)
       expect(wide.question).toMatchObject({ clipped: false, overflows: false, toggle: undefined })
@@ -1043,14 +1026,6 @@ describe('web e2e: resident question composer round trip', () => {
       await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
       expect(await settle()).toEqual(wide)
 
-      // A smaller window clamps the dragged width; restoring the window restores it.
-      await page.setViewportSize({ width: 900, height: 700 })
-      const smallWindow = await settle()
-      expect(smallWindow.card.width).toBeLessThan(wide.card.width)
-      expect(smallWindow.question).toEqual({ lines: 2, clipped: true, overflows: true, toggle: 'expand' })
-      expect(smallWindow.staged).toEqual({ lines: 1, clipped: true, overflows: true, toggle: 'expand' })
-      await page.setViewportSize({ width: 1680, height: 1000 })
-      expect(await settle()).toEqual(wide)
 
       await explicitToggle.click()
       await expect.poll(() => descriptionOf('Explicit install').evaluate(readCopy))
@@ -1062,12 +1037,7 @@ describe('web e2e: resident question composer round trip', () => {
       bodyCompleted = true
     } finally {
       controller.abort()
-      // The dragged width is a persisted preference; dropping it and resizing republishes the default.
-      const cleanup = await Promise.allSettled([
-        outcome,
-        reloadWithClientState(page, { remove: ['dsh.conversation.contentWidth'] })
-          .then(() => page.setViewportSize(original)),
-      ])
+      const cleanup = await Promise.allSettled([outcome, page.setViewportSize(original)])
       if (bodyCompleted) {
         const failure = cleanup.find((result): result is PromiseRejectedResult => result.status === 'rejected')
         if (failure !== undefined) throw failure.reason

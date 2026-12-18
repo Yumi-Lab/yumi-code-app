@@ -20,7 +20,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
 import { SESSION_FORMAT_VERSION, type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import {
-  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
@@ -243,7 +243,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
   }, 90_000)
 
   // Opening the Session derives its title, so keep this after the cold-search snapshot.
-  it.skipIf(MODE === 'record')('shows the turn rail when the saved transcript width leaves room', async () => {
+  it.skipIf(MODE === 'record')('shows the turn rail where the transcript gutter leaves room', async () => {
     await ensureSeedOpen(page)
     const frame = page.locator('[data-chat-aside]')
     const transcript = page.locator('[data-chat-flow]').first()
@@ -255,42 +255,27 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
       await expect.poll(() => width(frame)).toBeCloseTo(size, 0)
     }
 
+    // At its minimum width the transcript leaves 60px on each side: no room for the rail.
     await setFrame(800)
     await expect.poll(() => width(transcript)).toBe(680)
     await rail.waitFor({ state: 'hidden' })
 
-    await setFrame(920)
-    const handle = page.locator('[data-width-handle="right"]')
-    const box = await handle.boundingBox()
-    if (box === null || box.width === 0) throw new Error('Transcript resize handle is not visible')
-    const x = box.x + box.width / 2
-    const y = box.y + 40
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x - 20, y)
-    await page.mouse.up()
-    await expect.poll(() => width(transcript)).toBe(640)
-
-    // A narrower transcript leaves room for the rail at the same viewport width.
-    await setFrame(800)
+    // A wider frame keeps the transcript at its minimum and gives each gutter 160px.
+    await setFrame(1000)
+    await expect.poll(() => width(transcript)).toBe(680)
     await rail.getByRole('button').first().waitFor({ state: 'visible' })
-    const warningStart = tripwire.warnings.length
-    await page.reload({ waitUntil: 'load' })
-    await rail.getByRole('button').first().waitFor({ state: 'visible' })
-    acknowledgeReloadConnectionLoss(tripwire, warningStart)
-    await expect.poll(() => width(transcript)).toBe(640)
 
     await page.keyboard.press('Tab')
     const mark = rail.getByRole('button').first()
     await mark.focus()
     expect(await mark.evaluate(element => element.matches(':focus-visible'))).toBe(true)
-    await setFrame(760)
+    await setFrame(800)
     await rail.waitFor({ state: 'hidden' })
     await expect.poll(() => transcript.locator('..').evaluate(element => ({
       focused: element === document.activeElement,
       outline: getComputedStyle(element).outlineStyle,
     }))).toEqual({ focused: true, outline: 'none' })
-    await setFrame(800)
+    await setFrame(1000)
     await rail.getByRole('button').first().waitFor({ state: 'visible' })
   })
 

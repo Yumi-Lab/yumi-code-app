@@ -1,14 +1,11 @@
 import type { ConversationSlotProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
-import { ConversationWidthControls } from './ConversationWidthControls.tsx'
 import css from './ConversationRoot.module.css'
-
-const CONTENT_SLOTS = { widthControls: ConversationWidthControls }
 
 /**
  * Render the existing main Conversation frame around the extracted content.
  * @param props - the original `main.conversation` Slot props.
- * @returns the unchanged root, Header, content, and width-control subtree.
+ * @returns the unchanged root, Header, and content subtree.
  */
 export function ConversationMainPanel(props: ConversationSlotProps) {
   const { sessionId, useSession, useSessions, useConversation, renderSlot, renderFactorySlot, openWorkspace } = props
@@ -42,8 +39,6 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
         phase,
         hero,
         onWorkspaceSelected: openWorkspace,
-      }, {
-        slots: CONTENT_SLOTS,
       })}
     </div>
   )

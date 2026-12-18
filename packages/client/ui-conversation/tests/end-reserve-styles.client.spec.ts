@@ -36,9 +36,9 @@ describe('Conversation body end reserve', () => {
     )
     // An alias of the resolved length, not the expression itself (see the registration's comment).
     expect(body['--dsh-chat-end-inset']).toBe('var(--dsh-chat-end-inset-resolved)')
-    // The one derivation: the scrollport and the width handles read the inset the body publishes.
+    // The one derivation: the scrollport reads the inset the body publishes.
     expect(css.match(/--dsh-chat-end-inset-resolved:/g)).toHaveLength(1)
-    for (const selector of ['.scrollBody', '.widthHandle']) expect(declarationsOf(selector)['--dsh-chat-end-inset'], selector).toBeUndefined()
+    expect(declarationsOf('.scrollBody')['--dsh-chat-end-inset']).toBeUndefined()
   })
 
   it('keeps the continuously varying lengths on the body and publishes resolved lengths to its descendants', () => {
@@ -49,7 +49,6 @@ describe('Conversation body end reserve', () => {
     expect(registered).toEqual({
       '--dsh-conversation-column-width': "syntax: '<length>'; inherits: false; initial-value: 0px;",
       '--dsh-conversation-viewport-width': "syntax: '<length>'; inherits: false; initial-value: 0px;",
-      '--dsh-chat-user-width': "syntax: '*'; inherits: false;",
       '--dsh-chat-content-width-resolved': "syntax: '<length>'; inherits: false; initial-value: 0px;",
       '--dsh-chat-end-reserve-max': "syntax: '<length>'; inherits: false; initial-value: 0px;",
       '--dsh-chat-end-reserve': "syntax: '<length>'; inherits: false; initial-value: 0px;",
@@ -62,7 +61,7 @@ describe('Conversation body end reserve', () => {
     })
     // The inherited public names repeat a computed length, whose text changes only with the resolved width.
     expect(body['--dsh-chat-content-width-resolved']).toBe(
-      'var(--dsh-chat-user-width, clamp(680px, calc(var(--dsh-conversation-column-width) * 0.64), 880px))',
+      'clamp(680px, calc(var(--dsh-conversation-column-width) * 0.64), 880px)',
     )
     expect(body['--dsh-chat-content-width']).toBe('var(--dsh-chat-content-width-resolved)')
   })
@@ -103,18 +102,5 @@ describe('Conversation body end reserve', () => {
     expect(declarationsOf('.scrollBody')['transition']).toBeUndefined()
     const embedded = declarationsOf('.embeddedBody')
     expect([embedded['--dsh-chat-end-reserve-max'], embedded['--dsh-chat-end-inset']]).toEqual(['0px', '0px'])
-  })
-
-  it('moves each width handle with the column and sizes it from the gutter on its own side', () => {
-    // Half the inset toward the start edge, as the column's center moves; the start gutter loses that half and the end gutter gains it.
-    expect(declarationsOf(".widthHandle[data-side='left']")).toEqual({
-      right: 'calc(50% + var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
-      width: 'min(10px, calc((100% - var(--dsh-chat-end-inset) - var(--dsh-chat-content-width)) / 2 - 24px - 24px))',
-    })
-    expect(declarationsOf(".widthHandle[data-side='right']")).toEqual({
-      left: 'calc(50% - var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
-      width: 'min(10px, calc((100% + var(--dsh-chat-end-inset) - var(--dsh-chat-content-width)) / 2 - 24px - 24px))',
-    })
-    expect(declarationsOf('.widthHandle')['width']).toBeUndefined()
   })
 })
